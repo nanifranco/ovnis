@@ -14,7 +14,7 @@ import { day, t, tr } from '@/i18n'
 import { Button, CheckRow, Chips, Empty, IconButton, Input, LinkButton, Note, NumField, NotHere, Page, Range, Section, SelectField, TextField, Toggle } from '@/ui/kit'
 import { FlatLay, GarmentImg } from '@/ui/media'
 import { PlanTabs } from './planner'
-import { PlacePicker } from './weathersheet'
+import { PlacePicker } from './placepicker'
 type Draft = Omit<Trip, 'id' | 'createdAt' | 'updatedAt' | 'days' | 'weather' | 'weatherSource'> & { min?: number; max?: number; rainy: boolean }
 /** Uses the forecast for the days it covers, and what the person typed for the rest. */
 export async function tripWeather(d: Pick<Draft, 'lat' | 'lon' | 'destination' | 'start' | 'end' | 'min' | 'max' | 'rainy'>): Promise<{ w: DayWeather[]; source: Trip['weatherSource'] }> { const ds = tripDates(d.start, d.end); let f: DayWeather[] = []; if (d.lat != null) try { f = (await forecast({ name: d.destination, lat: d.lat, lon: d.lon! })).days } catch { /* offline: fall back to what was typed */ } const hit = ds.map((x) => f.find((y) => y.date === x)); const avg = hit.filter((x) => !!x); const man = (x: string): DayWeather | undefined => (d.min != null && d.max != null ? { date: x, tMin: Math.min(d.min, d.max), tMax: Math.max(d.min, d.max), rain: d.rainy ? 70 : 10, wind: 0, source: 'manual' } : avg.length ? { ...avg.at(-1)!, date: x } : undefined); return { w: ds.map((x, i) => hit[i] ?? man(x)).filter((x): x is DayWeather => !!x), source: avg.length ? 'forecast' : 'manual' } }

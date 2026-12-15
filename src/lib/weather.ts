@@ -3,6 +3,7 @@ export interface Place { name: string; lat: number; lon: number }
 export interface Now { temp: number; feels: number; humidity: number; wind: number; code: number; rain: number; at: string }
 /** One hour of the day, in the time of the city. */
 export interface Hour { at: string; temp: number; feels: number; rain: number; code: number; day: boolean }
+/** Used only when the device does not give its location. */
 export const CDMX: Place = { name: 'Ciudad de México', lat: 19.43, lon: -99.13 }
 export interface Forecast { now: Now; days: DayWeather[]; hours: Hour[]; fetchedAt: number; place: Place }
 const J = async (u: string, signal?: AbortSignal) => { const r = await fetch(u, { signal }); if (!r.ok) throw new Error(`weather ${r.status}`); return r.json() }
@@ -18,3 +19,12 @@ export const showTemp = (c: number, u: 'c' | 'f') => `${Math.round(u === 'f' ? c
 export const seasonNow = (lat = 1, m = new Date().getMonth()): string => ['winter', 'spring', 'summer', 'autumn'][(Math.floor(((m + 1) % 12) / 3) + (lat < 0 ? 2 : 0)) % 4]
 /** What to take at a given hour, in plain words. */
 export const advice = (h: Pick<Hour, 'feels' | 'rain'>): string[] => [h.feels < 12 ? 'Take a coat' : h.feels < 17 ? 'Take a light layer' : h.feels < 24 ? 'No jacket needed' : 'Wear something cool', ...(h.rain >= 45 ? ['Take an umbrella'] : [])]
+const position = () => new Promise<GeolocationPosition>((ok, no) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, { timeout: 12000, maximumAge: 9e5 }) : no(new Error('none'))))
+/** Where the device is, rounded to about a kilometre before anything is sent, with the name of the city when it can be found. Undefined without permission. */
+export async function whereAmI(lang: string): Promise<Place | undefined> {
+  let p: GeolocationPosition; try { p = await position() } catch { return undefined } const lat = Number(p.coords.latitude.toFixed(2)), lon = Number(p.coords.longitude.toFixed(2)); let name = ''
+  try { const d = await J(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=${lang}`, AbortSignal.timeout(5000)); name = String(d.city || d.locality || d.principalSubdivision || '') } catch { /* the weather matters more than the name */ }
+  return { name, lat, lon }
+}
+/** 24 hours from now, or the whole of another day. */
+export const hoursOf = (f: Forecast, date: string): Hour[] => { const now = f.now.at.slice(0, 13); return date === now.slice(0, 10) ? f.hours.filter((h) => h.at.slice(0, 13) >= now).slice(0, 24) : f.hours.filter((h) => h.at.startsWith(date)) }

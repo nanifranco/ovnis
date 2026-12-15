@@ -5,10 +5,10 @@ import type { DayWeather, OutfitFeedback, Verdict } from '@/db/types'
 import { checkHealth, AIError } from '@/ai/client'
 import { factsOf } from '@/lib/learning'
 import { isoDate, stamp } from '@/lib/id'
-import { CDMX, forecast } from '@/lib/weather'
+import { CDMX, forecast, whereAmI, type Place } from '@/lib/weather'
 import type { Wardrobe } from '@/lib/wardrobe'
 import type { Suggestion } from '@/lib/engine'
-import { t, tr } from '@/i18n'
+import { getLang, t, tr } from '@/i18n'
 import { toast, useApp } from './app'
 import { useW } from './data'
 
@@ -23,12 +23,21 @@ export async function setWant(w: Wardrobe, ids: string[], want: boolean, outfitI
 export async function feedback(w: Wardrobe, ids: string[], verdict: Verdict, o: Partial<OutfitFeedback> = {}) { const row: OutfitFeedback = { ...stamp(), verdict, garmentIds: ids, reasons: [], origin: 'studio', facts: factsOf(ids, w), ...o }; await db.feedback.add(row); return row.id }
 
 let loading = false, lastTry = 0
-export async function loadWeather(force = false) { const f = useApp.getState().forecast; if (loading || (!force && ((f && Date.now() - f.fetchedAt < 18e5) || Date.now() - lastTry < 3e4))) return; loading = true; lastTry = Date.now(); try { useApp.setState({ forecast: await forecast(CDMX), weatherError: false }) } catch { useApp.setState({ weatherError: true }) } loading = false }
+/** Finds the device and reads its weather. Until it answers, the last known place is used; without permission, Mexico City. */
+export async function loadWeather(force = false) {
+  const f = useApp.getState().forecast; if (loading || (!force && ((f && Date.now() - f.fetchedAt < 18e5) || Date.now() - lastTry < 3e4))) return; loading = true; lastTry = Date.now()
+  const put = async (p: Place, guess: boolean) => { useApp.setState({ forecast: await forecast(p), weatherError: false, placeGuess: guess }) }
+  try {
+    const last = (await db.kv.get('lastPlace'))?.value as Place | undefined; if (!f && last) await put(last, false).catch(() => {})
+    const here = await whereAmI(getLang()); if (here) await db.kv.put({ key: 'lastPlace', value: here }); const p = here ?? last ?? CDMX, cur = useApp.getState().forecast
+    if (!cur || cur === f || cur.place.lat !== p.lat || cur.place.lon !== p.lon) await put(p, !here && !last); else useApp.setState({ forecast: { ...cur, place: p } })
+  } catch { useApp.setState({ weatherError: true }) } loading = false
+}
 export function useWeather(): { days: DayWeather[]; today?: DayWeather } {
-  // Always Mexico City, checked again every half hour and whenever the app comes back to the screen.
-  const w = useW(), f = useApp((s) => s.forecast), m = w.t.settings.manualWeather, d = isoDate()
+  // Checked again every half hour and whenever the app comes back to the screen.
+  const f = useApp((s) => s.forecast)
   useEffect(() => { const go = () => { if (document.visibilityState === 'visible') void loadWeather() }; go(); const id = setInterval(go, 6e4); document.addEventListener('visibilitychange', go); return () => { clearInterval(id); document.removeEventListener('visibilitychange', go) } }, [])
-  const days = f?.days ?? [], manual = m && m.date === d ? m : undefined, there = f?.now.at.slice(0, 10) ?? d; return { days: manual ? [manual, ...days.filter((x) => x.date !== d)] : days, today: manual ?? days.find((x) => x.date === there) }
+  return { days: f?.days ?? [], today: f?.days.find((x) => x.date === f.now.at.slice(0, 10)) }
 }
 export async function refreshHealth() { try { useApp.setState({ health: await checkHealth(), healthError: undefined }) } catch (e) { useApp.setState({ health: undefined, healthError: e instanceof AIError ? e.code : 'server' }) } }
 export function useHealth() { const s = useW().t.settings, h = useApp((x) => x.health); useEffect(() => { if (s.backendUrl && !s.localOnly) { if (!h) void refreshHealth() } else useApp.setState({ health: undefined }) }, [s.backendUrl, s.localOnly]); return s.localOnly ? undefined : h } // eslint-disable-line

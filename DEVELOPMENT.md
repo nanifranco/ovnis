@@ -15,7 +15,7 @@ Las 10 fases tienen una primera versión. Lo que depende de llaves externas est�
 - Inspiración manual, perfil, cobertura, recrear looks.
 - Compras, comparación, huecos, lista de deseos.
 - Análisis con filtros y gráficas que abren prendas.
-- Planner como galería de outfits (sin calendario), viajes, clima de CDMX interactivo, asistente local.
+- Planner como galería de outfits (sin calendario), viajes, clima por horas según la ubicación (redondeada a ~1 km; el nombre de la ciudad viene de BigDataCloud), asistente local.
 - Rehacer prendas con IA: `src/ai/remake.ts` (cola que sobrevive al cierre) y `server/worker.js` (Workers AI gratis). Probado solo con respuestas simuladas.
 
 ## Escrito, sin probar con el servicio real
@@ -61,3 +61,7 @@ Las 10 fases tienen una primera versión. Lo que depende de llaves externas est�
 3. Corrección de perspectiva con cuatro esquinas.
 4. Notificaciones de planner y cuidado.
 5. Sincronización por fila.
+
+## Publicación
+
+Las pruebas de navegador corren junto al despliegue, no antes: correr `npm run e2e` localmente antes de subir. Mientras *Settings → Pages → Source* siga en "Deploy from a branch", GitHub publica por unos minutos el repositorio sin compilar en cada subida.

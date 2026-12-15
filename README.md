@@ -18,7 +18,9 @@ Todo vive en tu navegador (IndexedDB). No hay cuentas ni servidor, y **este repo
 | Inspiración | Tableros, capturas, ZIP, paleta automática, recrear un look con tu ropa |
 | Compras | Evaluar, comparar, lista de deseos, huecos del clóset |
 | Planner | Galería de outfits: los que gustaron, los que me quiero poner y los ya usados. Sin calendario |
-| Clima | Siempre Ciudad de México (Open-Meteo), hora por hora, arrastrando sobre el cielo |
+| Clima | De donde esté el dispositivo (Open-Meteo), hora por hora; sin permiso de ubicación usa Ciudad de México |
+| Para qué te vistes | Casual, Smart casual, Formal o Elegante, de día o de noche. Reglas en `src/lib/dress.ts`; con la IA conectada, ella elige entre esas combinaciones |
+| Compras | Ideas parecidas a lo que gustó, con búsqueda en tiendas |
 | Rehacer prendas | Analiza la foto y hace la misma prenda como foto de tienda, con Cloudflare Workers AI gratis (docs/AI_SETUP.md) |
 | Ropa de ejemplo | 17 fotos de dominio público (public/sample), se borran con un botón |
 | Análisis | Composición, color, estilo, uso y dinero, con filtros y gráficas que abren las prendas |

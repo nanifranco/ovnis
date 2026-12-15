@@ -40,6 +40,7 @@ export const en: Record<string, string> = {
   "score.inspiration": "Inspiration",
   "score.balance": "Balance",
   "score.occasion": "Occasion",
+  "score.dress": "Chosen style",
   "score.target": "Formality asked",
   "review.almost_nothing": "The garment could not be found clearly in the photo.",
   "review.cut_by_frame": "Part of the garment is outside the photo.",

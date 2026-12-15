@@ -33,11 +33,3 @@
 }
 @keyframes sk { to { background-position: -300% 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
-
-/* Hours of the day in the weather band: a hairline and a small upright mark, with a full-height touch area. */
-.hours { appearance: none; background: transparent; cursor: ew-resize; touch-action: pan-y; }
-.hours::-webkit-slider-runnable-track { height: 36px; background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; }
-.hours::-webkit-slider-thumb { appearance: none; width: 6px; height: 18px; margin-top: 9px; border-radius: 3px; background: currentColor; }
-.hours::-moz-range-track { height: 1px; background: currentColor; }
-.hours::-moz-range-thumb { width: 6px; height: 18px; border: 0; border-radius: 3px; background: currentColor; }
-.hours:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

@@ -9,7 +9,7 @@ concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,23 +17,45 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: npm run e2e
       - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with: { path: dist }
+  # Browser tests take several minutes. They run beside the deployment: run them locally before pushing.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run e2e
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: check
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
     steps:
+      # While Settings > Pages > Source is "Deploy from a branch", GitHub also publishes the raw repository on each push.
+      # The real site has to go up after that one. Once the source is "GitHub Actions" there is nothing to wait for.
+      - name: Wait for the branch build of GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 40); do
+            s=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&event=dynamic" --jq '[.workflow_runs[].status]|join(",")' || echo "")
+            echo "branch build: ${s:-none}"
+            if [ -z "$s" ] && [ "$i" -gt 2 ]; then break; fi
+            if [ -n "$s" ] && ! echo "$s" | grep -qvE '^completed(,completed)*$'; then break; fi
+            sleep 5
+          done
       - id: d
         uses: actions/deploy-pages@v4

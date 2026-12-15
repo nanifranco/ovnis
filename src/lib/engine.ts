@@ -5,12 +5,14 @@
 import type { DayWeather, Garment, LookPiece, SliderKey, Slot, Wearable } from '@/db/types'
 import { chroma, deltaE, familyOf, harmony, isNeutral, paletteScore } from './color'
 import { clamp, daysBetween, isoDate, rng, uniq } from './id'
+import { dressFit, FITS, type Dress, type Time } from './dress'
 import { learn, pairKey, type Learned } from './learning'
 import type { Wardrobe } from './wardrobe'
 
 export type Mode = 'safe' | 'balanced' | 'explore' | 'surprise'
 export interface Request {
   count?: number; mode?: Mode; seed?: number
+  dress?: Dress; time?: Time
   occasion?: string; formality?: number; temp?: number; tempMin?: number; tempMax?: number; rain?: boolean; wind?: number
   steps?: number; comfort?: number; femininity?: number; bold?: number
   locked?: string[]; excludeIds?: string[]; requireLabels?: string[]; excludeLabels?: string[]; locationId?: string
@@ -25,7 +27,7 @@ export interface Suggestion { ids: string[]; score: number; parts: Part[]; reaso
 export interface Result { outfits: Suggestion[]; missing: Reason[]; pool: number }
 export const comboKey = (ids: string[]) => [...ids].sort().join('|')
 
-const BASE_W = { color: 1.5, formality: 1.4, weather: 1.6, style: 1, palette: 0.5, learned: 1.3, freshness: 0.6, inspiration: 0.9, balance: 0.9, occasion: 0.8, target: 1 }
+const BASE_W = { color: 1.5, formality: 1.4, weather: 1.6, style: 1, palette: 0.5, learned: 1.3, freshness: 0.6, inspiration: 0.9, balance: 0.9, occasion: 0.8, target: 1, dress: 4 }
 type W = typeof BASE_W
 const OCC_FORMALITY: Record<string, number> = { everyday: 2.2, university: 2.4, office: 3.4, presentation: 3.7, date: 3.3, dinner: 3.6, evening: 4.2, formal: 4.8, travel: 1.8, sport: 1, home: 1.2, outdoors: 1.5 }
 const RAIN_BAD = /suede|silk|gamuza|seda|satin|sat[eé]n/i
@@ -90,6 +92,7 @@ function itemScore(c: Ctx, g: Garment): number {
   const { r, w } = c; let s = 0
   const tr = w.tempRange(g), slot = w.slot(g); if (c.temp != null) s += fit(slot === 'top' && c.temp < 16 ? Math.max(c.temp, 14) : c.temp, tr) * 1.4
   const target = r.formality ?? (r.occasion ? OCC_FORMALITY[r.occasion] : undefined); if (target) s += (1 - Math.abs(w.formality(g) - target) / 4) * 1.2
+  if (r.dress || r.time) s += dressFit(w, g, r.dress, r.time) * 4
   s += mean([sliderFit(g, w.t.style.sliders, w), paletteFit(g.primaryColor, w)]) * 0.8 + clamp((c.L.garments.get(g.id) ?? 0) / 2, -1, 1) * c.weights.learned * 0.6
   const d = lastDays(c, g.id); s += (d === undefined ? 0.8 : clamp(d / 30)) * c.weights.freshness * 0.6; if (r.preferUnderused && (d === undefined || d > 60)) s += 1; if (g.favorite) s += r.preferFavorites ? 1 : 0.2
   const t = tasteFit(g, c.taste, w); if (t !== undefined) s += t * c.weights.inspiration * 0.6
@@ -120,6 +123,7 @@ export function scoreOutfit(c: Ctx, ids: string[]): { score: number; parts: Part
   const cols = core.map((g) => g.primaryColor).filter(Boolean) as string[]; if (cols.length > 1) add('color', paletteScore(cols) - (core.filter((g) => g.pattern && g.pattern !== 'solid').length > 1 ? 0.2 : 0))
   const f = core.map((g) => w.formality(g)); if (f.length > 1) add('formality', 1 - Math.max(0, Math.max(...f) - Math.min(...f) - 0.8) / 2.6)
   const target = r.formality ?? (r.occasion ? OCC_FORMALITY[r.occasion] : undefined); if (target && f.length) add('target', 1 - Math.abs(mean(f) - target) / 2.5)
+  if ((r.dress || r.time) && core.length) { const v = core.map((g) => dressFit(w, g, r.dress, r.time)); add('dress', mean(v) * 0.65 + Math.min(...v) * 0.35) }
   if (r.occasion) { const tagged = core.filter((g) => g.occasions?.length); if (tagged.length) add('occasion', tagged.filter((g) => g.occasions!.includes(r.occasion!)).length / tagged.length) }
   if (c.temp != null) {
     const layers = core.filter((g) => ['top', 'midlayer', 'outer', 'fullbody'].includes(w.slot(g))), outer = layers.some((g) => w.slot(g) === 'outer'); const warm = Math.min(...layers.map((g) => w.tempRange(g)[0]), 99)
@@ -140,13 +144,15 @@ export function suggest(w: Wardrobe, r: Request = {}, extra: Garment[] = []): Re
   const locked = uniq(r.locked ?? []).map(c.get).filter(Boolean); const lockedSlots = new Set(locked.map((g) => w.slot(g)))
   const src = [...w.usable(r.includeUnavailable), ...extra].filter((g) => allowed(c, g) && !lockedSlots.has(w.slot(g)))
   const label = r.requireLabels?.length ? (g: Garment) => r.requireLabels!.some((l) => w.labelsOf(g.id).has(l)) : undefined
-  const pool = (s: Slot, n: number) => { let l = src.filter((g) => w.slot(g) === s); if (label) { const m = l.filter(label); if (m.length) l = m } if (r.onlySubs?.length) { const m = l.filter((g) => r.onlySubs!.includes(g.subcategoryId ?? '')); if (m.length) l = m } return l.map((g) => [itemScore(c, g) + rand() * noise, g] as const).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]) }
+  const short: Slot[] = []
+  const pool = (s: Slot, n: number) => { let l = src.filter((g) => w.slot(g) === s); if (r.dress && l.length) { const v = new Map(l.map((g) => [g.id, dressFit(w, g, r.dress, r.time)])), ok = l.filter((g) => v.get(g.id)! >= FITS); if (ok.length) l = ok; else if (['top', 'bottom', 'shoes', 'fullbody'].includes(s)) { short.push(s); l = [...l].sort((a, b) => v.get(b.id)! - v.get(a.id)!).slice(0, 3) } else l = [] } if (label) { const m = l.filter(label); if (m.length) l = m } if (r.onlySubs?.length) { const m = l.filter((g) => r.onlySubs!.includes(g.subcategoryId ?? '')); if (m.length) l = m } return l.map((g) => [itemScore(c, g) + rand() * noise, g] as const).sort((a, b) => b[0] - a[0]).slice(0, n).map((x) => x[1]) }
   const missing: Reason[] = []; const has = (s: Slot) => lockedSlots.has(s)
   let statement: Garment[] = []
   if (r.statementUnwornDays != null) { statement = src.filter((g) => (w.roleKey(g) === 'statement' || (g.prominence ?? 0) >= 4) && (lastDays(c, g.id) ?? 9999) >= r.statementUnwornDays!); if (!statement.length) missing.push({ key: 'No statement piece has gone unworn for {n} days.', vars: { n: r.statementUnwornDays } }) }
   const tops = pool('top', 16), mids = pool('midlayer', 8), bottoms = pool('bottom', 14), bodies = pool('fullbody', 10), shoes = pool('shoes', 10), outers = pool('outer', 10)
   for (const s of statement.slice(0, 6)) { const l = { top: tops, midlayer: mids, bottom: bottoms, fullbody: bodies, shoes, outer: outers }[w.slot(s) as 'top']; if (l && !l.includes(s)) l.push(s) }
   // Bases: a top with a bottom, or a one-piece.
+  if (short.includes('fullbody') && bottoms.length && tops.length && !has('fullbody')) bodies.length = 0
   const bases: Garment[][] = []
   if (has('fullbody')) bases.push([]); else {
     const T = has('top') ? [undefined] : tops.length ? tops : has('midlayer') ? [] : mids, B = has('bottom') ? [undefined] : bottoms
@@ -154,8 +160,9 @@ export function suggest(w: Wardrobe, r: Request = {}, extra: Garment[] = []): Re
     if (!has('top') && !has('bottom') && !r.look?.some((p) => p.slot === 'bottom')) for (const d of bodies) bases.push([d])
     if (!T.length && !has('top') && !bodies.length) missing.push({ key: 'There is no available top that fits this request.' }); if (!B.length && !bodies.length) missing.push({ key: 'There are no available bottoms that fit this request.' })
   }
+  for (const s of short) if (s !== 'fullbody' && !has(s)) missing.push({ key: { top: 'None of your tops really suits this style, so these are the closest.', bottom: 'None of your bottoms really suits this style, so these are the closest.', shoes: 'None of your shoes really suits this style, so these are the closest.' }[s as 'top'] })
   if (!shoes.length && !has('shoes')) missing.push({ key: 'There are no available shoes that fit this request, so the outfits go without them.' })
-  const wantOuter = !has('outer') && !r.excludeSlots?.includes('outer') && (r.requireSlots?.includes('outer') || (c.temp != null ? c.temp < 16 || (!!r.rain && c.temp < 24) : (r.formality ?? 0) >= 4))
+  const wantOuter = !has('outer') && !r.excludeSlots?.includes('outer') && (r.requireSlots?.includes('outer') || (c.temp != null ? c.temp < 16 || (!!r.rain && c.temp < 24) : (r.formality ?? 0) >= 4 || r.dress === 'formal'))
   if (wantOuter && !outers.length) missing.push({ key: 'This calls for outerwear, and none is available.' })
   const quick = (gs: Garment[]) => { let s = 0, n = 0; for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { s += pairScore(c, gs[i], gs[j]); n++ } return n ? s / n : 0.7 }
   const rank = <T,>(a: T[], f: (x: T) => number, n: number) => a.map((x) => [f(x) + rand() * noise * 0.12, x] as const).sort((p, q) => q[0] - p[0]).slice(0, n).map((x) => x[1])
@@ -224,4 +231,6 @@ export function countCombos(w: Wardrobe, items: Garment[], must?: string, c = co
   if (ms !== 'top' && ms !== 'bottom') for (const f of pick(F, 'fullbody')) for (const s of pick(S, 'shoes')) if (ok(f, s)) push([f, s])
   return { count, examples: ex.map((e) => e[1]) }
 }
+/** The part of the day that will be lived: 9 to 18 by day, 19 to midnight by night. */
+export const hoursRequest = (hs: { at: string; feels: number; rain: number }[], time: Time): Partial<Request> => { const l = hs.filter((h) => { const k = Number(h.at.slice(11, 13)); return time === 'day' ? k >= 9 && k < 19 : k >= 19 }); if (!l.length) return {}; const f = l.map((h) => h.feels); return { temp: Math.round(f.reduce((a, b) => a + b, 0) / f.length), rain: Math.max(...l.map((h) => h.rain)) >= 50 } }
 export const weatherRequest = (d?: DayWeather): Partial<Request> => (d ? { tempMin: d.feelsMin ?? d.tMin, tempMax: d.feelsMax ?? d.tMax, rain: d.rain >= 50, wind: d.wind } : {})

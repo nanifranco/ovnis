@@ -1,7 +1,8 @@
+import { dressFit, type Dress, type Time } from '@/lib/dress'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/db/db'
 import { createGarment, recordWear } from '@/db/repo'
-import { comboKey, countCombos, lookScore, suggest } from '@/lib/engine'
+import { comboKey, countCombos, lookScore, suggest, hoursRequest } from '@/lib/engine'
 import { factsOf, learn } from '@/lib/learning'
 import { stamp } from '@/lib/id'
 import { parseRequest } from '@/lib/nlp'
@@ -25,6 +26,13 @@ describe('outfit engine', () => {
   it('finds a statement piece that has gone unworn', async () => { for (const o of suggest(w, { statementUnwornDays: 90 }).outfits) expect(o.ids).toContain('t4'); await recordWear(['t4']); w = await wardrobe(); const r = suggest(w, { statementUnwornDays: 90 }); expect(r.missing.some((m) => /statement/.test(m.key))).toBe(true) })
   it('counts only combinations that include the required piece', () => { const r = countCombos(w, w.usable(), 'b1'); expect(r.count).toBeGreaterThan(0); expect(r.examples.every((e) => e.includes('b1'))).toBe(true) })
   it('scores a look by type and colour', () => { const same = lookScore(w, [w.garment.get('b1')!], [{ slot: 'bottom', subcategoryId: 'sub-trousers', color: '#121212' }]); expect(same.score).toBeCloseTo(1); expect(lookScore(w, [w.garment.get('b2')!], [{ slot: 'bottom', subcategoryId: 'sub-trousers', color: '#121212' }]).score).toBeLessThan(0.7) })
+})
+describe('what are you dressing for', () => {
+  const used = (dress: Dress, time: Time = 'day') => new Set([1, 2, 3, 4].flatMap((seed) => suggest(w, { dress, time, seed, count: 3, temp: 20 }).outfits.flatMap((o) => o.ids)))
+  it('each style uses its own kind of clothes', () => { const c = used('casual'), f = used('formal'), e = used('elegant', 'night'); for (const x of ['t1', 'b2', 's1']) { expect(c.has(x), x).toBe(true); expect(f.has(x), x).toBe(false); expect(e.has(x), x).toBe(false) } expect(e.has('d1') || e.has('s3')).toBe(true); expect(c.has('s3')).toBe(false) })
+  it('night is darker than day', () => { const light = (t: Time) => { const l = [...used('smart', t)].filter((i) => w.slot(w.garment.get(i)!) === 'top').map((i) => dressFit(w, w.garment.get(i)!, 'smart', t)); return l.length }; expect(light('day')).toBeGreaterThan(0); const n = w.garment.get('t3')!, b = w.garment.get('t2')!; expect(dressFit(w, n, 'elegant', 'night') - dressFit(w, n, 'elegant', 'day')).toBeGreaterThan(0.1); expect(dressFit(w, b, 'smart', 'day')).toBeGreaterThan(dressFit(w, b, 'smart', 'night')) })
+  it('says when the closet has nothing for a style', async () => { await db.garments.bulkDelete(['s2', 's3']); w = await wardrobe(); const r = suggest(w, { dress: 'formal', time: 'day', temp: 20 }); expect(r.outfits.length).toBeGreaterThan(0); expect(r.missing.some((m) => /shoes really suits/.test(m.key))).toBe(true) })
+  it('reads the hours of that part of the day', () => { const hs = Array.from({ length: 24 }, (_, i) => ({ at: `2026-12-15T${String(i).padStart(2, '0')}:00`, feels: i, rain: i > 20 ? 80 : 0 })); expect(hoursRequest(hs, 'day')).toEqual({ temp: 14, rain: false }); expect(hoursRequest(hs, 'night')).toEqual({ temp: 21, rain: true }) })
 })
 describe('preference learning', () => {
   const fb = (ids: string[], verdict: 'love' | 'dislike', o = {}) => db.feedback.add({ ...stamp(), verdict, garmentIds: ids, reasons: [], origin: 'swipe', facts: factsOf(ids, w), ...o })

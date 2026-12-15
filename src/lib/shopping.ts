@@ -4,6 +4,8 @@ import { deltaE, familyOf, FAMILY_HEX, isNeutral } from './color'
 import { context, countCombos, lookScore, paletteFit, sliderFit, type Reason } from './engine'
 import { hamming } from './imaging'
 import { roleComposition } from './analytics'
+import { comboKey } from './engine'
+import { learn } from './learning'
 import type { Wardrobe } from './wardrobe'
 
 /** Tops, bottoms, one-pieces and shoes create new outfits; layers and accessories go over ones that already exist. */
@@ -83,6 +85,33 @@ export function gaps(w: Wardrobe, temps?: { min: number; max: number }): { gaps:
   if (tail.length) free.push({ text: { key: 'Take these to be tailored before buying anything similar.' }, ids: tail }); if (rep.length) free.push({ text: { key: 'Repairing these puts them back in rotation.' }, ids: rep }); if (nev.length && w.t.wearEvents.length) free.push({ text: { key: 'You have not recorded wearing these. Style one this week.' }, ids: nev.slice(0, 8) })
   const g2 = new Map<string, Garment[]>(); for (const g of w.active()) if (g.subcategoryId && g.primaryColor) { const k = g.subcategoryId + '|' + familyOf(g.primaryColor); g2.set(k, [...(g2.get(k) ?? []), g]) }
   return { gaps: out, free, avoid: [...g2].filter(([, v]) => v.length >= 3).map(([k, v]) => ({ name: k, n: v.length, ids: v.map((g) => g.id) })).sort((a, b) => b.n - a.n) }
+}
+export interface Match { key: string; name: string; color: string; garment: Garment; because: Garment; same: 'kind' | 'color' | 'mood'; combos: number; core: boolean; example?: string[] }
+/** Garments the person has shown to like: liked or worn outfits, favourites and what is in line to be worn. */
+export function liked(w: Wardrobe): Map<string, number> {
+  const m = new Map<string, number>(), add = (i: string, v: number) => w.garment.has(i) && m.set(i, (m.get(i) ?? 0) + v)
+  for (const [i, v] of learn(w).garments) if (v > 0) add(i, v); for (const g of w.active()) if (g.favorite) add(g.id, 0.8); for (const o of w.t.outfits) if (o.favorite || o.want) for (const i of w.itemsOf(o.id)) add(i.garmentId, 0.4); return m
+}
+/** Things to look for that resemble what has been liked, are not owned yet, and work with the closet. */
+export function forYou(w: Wardrobe, n = 8, temps?: { min: number; max: number }): Match[] {
+  const L = [...liked(w)].map(([i, v]) => [w.garment.get(i)!, Math.min(v, 3)] as const).filter(([g]) => !w.sub(g)?.exclude); if (!L.length) return []
+  const tot = L.reduce((a, [, v]) => a + v, 0), base = w.usable(), no = learn(w).disliked, fam = new Map<string, number>(); for (const [g, v] of L) { const f = familyOf(g.primaryColor); if (f) fam.set(f, (fam.get(f) ?? 0) + v / tot) } const mood = L.reduce((a, [g, v]) => a + w.formality(g) * v, 0) / tot, topFam = Math.max(...fam.values(), 0.001)
+  const out: (Match & { v: number; slot: Slot })[] = []
+  for (const idea of IDEAS) {
+    const sid = subId(idea.sub), sub = w.subcategory.get(sid); if (!sub || (temps && (sub.tempMin > temps.max - 1 || sub.tempMax < temps.min))) continue; const tones = [...new Set([...idea.colors, ...(idea.rank === 'accessory' ? [] : [...fam].sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]))])].filter((c) => FAMILY_HEX[c] && !w.t.style.avoidedColors.includes(c))
+    for (const c of tones) {
+      const g = asGarment({ name: idea.name, categoryId: sub.categoryId, subcategoryId: sid, primaryColor: FAMILY_HEX[c], roleId: `role-${idea.role}`, formality: idea.f, pattern: 'solid', material: idea.material, fit: idea.cut }, `pick-${idea.name}-${c}`); if (similar(w, g, undefined, 0.75).length) continue
+      let b: Garment | undefined, bv = 0, same: Match['same'] = 'mood'; for (const [x, k] of L) { const kind = x.subcategoryId === sid ? 1 : w.slot(x) === sub.slot ? 0.35 : 0, col = x.primaryColor ? Math.max(0, 1 - deltaE(x.primaryColor, g.primaryColor!) / 50) : 0, v = (kind * 0.5 + col * 0.3 + Math.max(0, 1 - Math.abs(w.formality(x) - idea.f) / 2) * 0.2) * (0.7 + 0.3 * Math.min(1, k)); if (v > bv) { bv = v; b = x; same = kind === 1 ? 'kind' : col > 0.6 ? 'color' : 'mood' } }
+      if (!b) continue; out.push({ key: `${idea.name}:${c}`, name: idea.name, color: c, garment: g, because: b, same, combos: 0, core: isCore(w, g), slot: sub.slot, v: bv * 1.6 + ((fam.get(c) ?? 0) / topFam) * 0.8 + Math.max(0, 1 - Math.abs(idea.f - mood) / 2) * 0.6 })
+    }
+  }
+  out.sort((a, b) => b.v - a.v); const done: typeof out = [], subs = new Map<string, number>(), slots = new Map<Slot, number>(), why = new Map<string, number>(), cols = new Map<string, number>()
+  for (const p of out.slice(0, 60)) { // only the closest ones are tried against the whole closet
+    const k = p.garment.subcategoryId!; if ((subs.get(k) ?? 0) >= 1 || (slots.get(p.slot) ?? 0) >= 2 || (why.get(p.because.id) ?? 0) >= 3 || (cols.get(p.color) ?? 0) >= 2) continue
+    const cc = countCombos(w, [...base, p.garment], p.garment.id, context(w, {}, [p.garment])); if (!cc.count) continue; const love = new Set(L.map(([g]) => g.id)); const ex = cc.examples.filter((e) => !no.has(comboKey(e))).sort((a, b) => b.filter((i) => love.has(i)).length - a.filter((i) => love.has(i)).length)[0]
+    subs.set(k, 1); cols.set(p.color, (cols.get(p.color) ?? 0) + 1); slots.set(p.slot, (slots.get(p.slot) ?? 0) + 1); why.set(p.because.id, (why.get(p.because.id) ?? 0) + 1); done.push({ ...p, combos: cc.count, example: ex }); if (done.length >= n) break
+  }
+  return done
 }
 export const wishRedundant = (w: Wardrobe, i: WishlistItem) => similar(w, { ...i, id: i.id }, undefined, 0.85)
 

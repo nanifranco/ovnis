@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { BarChart3, Heart, Home, Images, Menu, MessageCircle, PanelLeft, Plus, Scissors, Search, Settings, Shirt, ShoppingBag, User, X } from 'lucide-react'
+import { BarChart3, Heart, Home, Images, Menu, MessageCircle, PanelLeft, Plus, Scissors, Search, Settings, Shirt, ShoppingBag, X } from 'lucide-react'
 import { APP_NAME } from '@/config/app'
 import { patchSettings } from '@/db/repo'
 import { useApp } from '@/state/app'
@@ -16,7 +16,7 @@ import { GarmentImg, Img, OutfitLay } from '@/ui/media'
 const Assistant = lazy(() => import('./assistant').then((m) => ({ default: m.Assistant })))
 
 const NAV = [['/', 'Today', Home], ['/closet', 'My closet', Shirt], ['/studio', 'Outfits', Scissors]] as const
-const REST = [['/inspiration', 'Inspiration', Images], ['/planner', 'Planner', Heart], ['/shopping', 'Shopping', ShoppingBag], ['/insights', 'Insights', BarChart3], ['/profile', 'My style', User], ['/settings', 'Settings', Settings]] as const
+const REST = [['/inspiration', 'Inspiration', Images], ['/planner', 'Planner', Heart], ['/shopping', 'Shopping', ShoppingBag], ['/insights', 'Insights', BarChart3], ['/settings', 'Settings', Settings]] as const
 
 export function Shell({ children }: { children: ReactNode }) {
   const w = useW(), s = useApp(), slim = !!w.t.settings.sidebarCollapsed, loc = useLocation(), health = useHealth()

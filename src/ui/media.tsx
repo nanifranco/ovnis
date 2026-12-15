@@ -9,6 +9,7 @@ import type { Wardrobe } from '@/lib/wardrobe'
 import { lightness } from '@/lib/color'
 import { useRemake } from '@/ai/remake'
 import { cx } from './kit'
+import { hasShape, Shape } from './shape'
 
 const urls = new Map<string, string>(), loading = new Map<string, Promise<string | undefined>>()
 export async function urlOf(id: string): Promise<string | undefined> {
@@ -55,14 +56,14 @@ export function autoLayout(slots: Slot[]): CanvasItem[] {
     }
   })
 }
-export interface LayItem { id: string; name: string; color?: string; imageId?: string; thumbId?: string; canvas: CanvasItem }
+export interface LayItem { id: string; name: string; color?: string; imageId?: string; thumbId?: string; /** Kind of garment, only for an idea of something to buy. */ shape?: string; canvas: CanvasItem }
 export function layItems(w: Wardrobe, ids: string[], saved?: Map<string, CanvasItem | undefined>, snap?: Map<string, { name: string; color?: string; thumbId?: string; slot?: Slot }>): LayItem[] {
   const gs = ids.map((id) => ({ id, g: w.garment.get(id), s: snap?.get(id) })); const L = autoLayout(gs.map(({ g, s }) => (g ? w.slot(g) : s?.slot ?? 'other')))
   return gs.map(({ id, g, s }, i) => { const im = g && w.cutout(g); return { id, name: g?.name ?? s?.name ?? '—', color: g?.primaryColor ?? s?.color, imageId: im?.viewId, thumbId: im?.thumbId ?? s?.thumbId, canvas: saved?.get(id) ?? L[i] } })
 }
 export const itemStyle = (c: CanvasItem) => ({ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, aspectRatio: '4/5', transform: `translate(-50%,-50%) rotate(${c.rot}deg)`, zIndex: c.z })
 export function FlatLay({ ids, items, bg = '#FCFBF9', className, full, label }: { ids?: string[]; items?: LayItem[]; bg?: string; className?: string; full?: boolean; label?: string }) {
-  const w = useW(); const l = items ?? layItems(w, ids ?? []); return <div role="img" aria-label={label ?? l.map((x) => x.name).join(', ')} className={cx('relative isolate aspect-[4/5] overflow-hidden', className)} style={{ background: bg }}>{l.map((x) => <div key={x.id} className="absolute" style={itemStyle(x.canvas)}>{x.thumbId ? <Img id={full ? x.imageId ?? x.thumbId : x.thumbId} alt="" className="size-full !bg-none" eager={full} /> : <Plain name={x.name} color={x.color} className="mx-auto h-[84%] w-[78%]" />}</div>)}</div>
+  const w = useW(); const l = items ?? layItems(w, ids ?? []); return <div role="img" aria-label={label ?? l.map((x) => x.name).join(', ')} className={cx('relative isolate aspect-[4/5] overflow-hidden', className)} style={{ background: bg }}>{l.map((x) => <div key={x.id} className="absolute" style={itemStyle(x.canvas)}>{x.thumbId ? <Img id={full ? x.imageId ?? x.thumbId : x.thumbId} alt="" className="size-full !bg-none" eager={full} /> : hasShape(x.shape) ? <Shape sub={x.shape!} color={x.color} className="size-full" /> : <Plain name={x.name} color={x.color} className="mx-auto h-[84%] w-[78%]" />}</div>)}</div>
 }
 export const OutfitLay = ({ id, className, full }: { id: string; className?: string; full?: boolean }) => { const w = useW(), its = w.itemsOf(id), o = w.t.outfits.find((x) => x.id === id); return <FlatLay className={className} full={full} bg={o?.background} label={o?.name} items={layItems(w, its.map((i) => i.garmentId), new Map(its.map((i) => [i.garmentId, i.canvas])), new Map(its.map((i) => [i.garmentId, i.snapshot])))} /> }
 /** Renders a flat lay to a real image file, at full resolution. */

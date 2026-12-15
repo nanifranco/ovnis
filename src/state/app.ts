@@ -6,7 +6,7 @@ interface S {
   toasts: Toast[]; toast(text: string, o?: Omit<Toast, 'id' | 'text'>): void; dismiss(id: number): void
   assistant: boolean; search: boolean; more: boolean; set(p: Partial<Pick<S, 'assistant' | 'search' | 'more' | 'health' | 'forecast' | 'healthError' | 'cloud' | 'weatherError'>>): void
   confirm?: { title: string; body?: string; action: string; danger?: boolean; done: (ok: boolean) => void }; ask(c: { title: string; body?: string; action: string; danger?: boolean }): Promise<boolean>
-  health?: Health; healthError?: string; forecast?: Forecast; weatherError?: boolean; cloud?: import('@/lib/sync').CloudSession
+  health?: Health; healthError?: string; forecast?: Forecast; weatherError?: boolean; /** The device did not give its location. */ placeGuess?: boolean; cloud?: import('@/lib/sync').CloudSession
 }
 let n = 0
 export const useApp = create<S>((set, get) => ({
