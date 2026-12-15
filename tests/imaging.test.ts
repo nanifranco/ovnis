@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import { attachedParts, correct, dHash, dropThinTop, hamming, maskReview, QUICK, refineMask, symmetryAngle } from '@/lib/imaging'
+import { dominantColors, deltaE, rgbToHex } from '@/lib/color'
+const W = 120, H = 150
+const rect = (x0: number, y0: number, x1: number, y1: number, m = new Float32Array(W * H)) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m[y * W + x] = 1; return m }
+const paint = (f: (x: number, y: number) => [number, number, number]) => { const data = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) data.set([...f(x, y), 255], (y * W + x) * 4); return { data, width: W, height: H } }
+const sum = (m: Float32Array) => m.reduce((a, b) => a + b, 0)
+describe('image pipeline', () => {
+  it('drops small neighbouring objects', () => { const m = rect(100, 10, 110, 20, rect(20, 30, 80, 120)); const r = refineMask(m, { ...QUICK, feather: 0 }, W, H); expect(r[15 * W + 105]).toBe(0); expect(r[60 * W + 50]).toBe(1) })
+  it('flags a garment cut by the frame, a missing one, and nothing for a clean one', () => { expect(maskReview(rect(0, 0, 70, 150), W, H)).toContain('cut_by_frame'); expect(maskReview(new Float32Array(W * H), W, H)).toContain('almost_nothing'); expect(maskReview(rect(20, 30, 100, 120), W, H)).toEqual([]) })
+  it('removes a hanger hook but not the garment', () => { const m = rect(58, 5, 61, 40, rect(20, 40, 100, 140)); const r = dropThinTop(m, W, H); expect(r[15 * W + 59]).toBe(0); expect(sum(r)).toBeGreaterThan(80 * 100 * 0.97) })
+  it('finds a contrasting sleeve the model left out', () => { const img = paint((x, y) => (x >= 40 && x < 80 && y >= 30 && y < 120 ? [180, 140, 30] : x >= 20 && x < 40 && y >= 30 && y < 90 ? [20, 20, 25] : [235, 230, 225])); const r = attachedParts(img, rect(40, 30, 80, 120)); expect(r.share).toBeGreaterThan(0.2); expect(r.extra[60 * W + 30]).toBeGreaterThan(0.9); expect(r.extra[10 * W + 10]).toBe(0) })
+  it('light, crease and grain corrections keep the hue', () => { const img = paint((x, y) => { const k = 0.5 + 0.06 * Math.sin(x / 4); return [200 * k, 60 * k, 70 * k] }); const a = rgbToHex(100, 30, 35); correct(img, rect(0, 0, W, H), { light: 1, whiteBalance: 0, creases: 1, denoise: 0.5 }); const c = dominantColors(img.data, 1)[0].hex; const n = (h: string) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return v.map((x) => x / v[0]) }; n(c).forEach((v, i) => expect(Math.abs(v - n(a)[i])).toBeLessThan(0.09)) })
+  it('softening creases lowers shading variation', () => { const mk = () => paint((x) => { const v = 120 + 14 * Math.sin(x / 2.5); return [v, v, v] }); const dev = (d: Uint8ClampedArray) => { const v = Array.from({ length: 60 }, (_, i) => d[(75 * W + 30 + i) * 4]); const m = v.reduce((a, b) => a + b) / 60; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / 60) }; const img = mk(); correct(img, rect(0, 0, W, H), { light: 0, whiteBalance: 0, creases: 1, denoise: 0 }); expect(dev(img.data)).toBeLessThan(dev(mk().data) * 0.6) })
+  it('leaves a straight garment straight', () => expect(Math.abs(symmetryAngle(rect(30, 30, 90, 120), W, H))).toBeLessThanOrEqual(1))
+  it('reads the main colours', () => { const c = dominantColors(paint((x) => (x < 90 ? [27, 37, 64] : [243, 235, 220])).data); expect(deltaE(c[0].hex, '#1B2540')).toBeLessThan(4); expect(c[0].share).toBeCloseTo(0.75, 1) })
+  it('hashes tell images apart', () => { const a = dHash(new Uint8ClampedArray(9 * 8 * 4).map((_, i) => (i * 3) % 251)), b = dHash(new Uint8ClampedArray(9 * 8 * 4).map((_, i) => (i * 97) % 251)); expect(hamming(a, a)).toBe(0); expect(hamming(a, b)).toBeGreaterThan(8) })
+})

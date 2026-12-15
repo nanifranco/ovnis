@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"], "module": "ESNext", "moduleResolution": "bundler",
+    "jsx": "react-jsx", "strict": true, "noUnusedLocals": true, "noUnusedParameters": false, "skipLibCheck": true, "noEmit": true,
+    "isolatedModules": true, "resolveJsonModule": true, "allowImportingTsExtensions": true, "types": ["vite/client", "vite-plugin-pwa/client", "node"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src", "tests", "e2e", "server", "vite.config.ts", "playwright.config.ts"]
+}

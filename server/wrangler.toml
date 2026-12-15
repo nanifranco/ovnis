@@ -1,0 +1,21 @@
+name = "atelier-backend"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+# Exact origins that may call this backend, separated by commas. No path, no trailing slash.
+ALLOWED_ORIGINS = "https://nanifranco.github.io,http://localhost:5173"
+VISION_MODEL = "claude-sonnet-5-5"
+IMAGE_MODEL = "gpt-image-2.5-sunburst"
+# Your own estimate per operation, shown before each paid call and used by the monthly limit.
+# Left empty on purpose: copy current prices from your providers.
+COST_CURRENCY = "USD"
+COST_VISION = ""
+COST_CHAT = ""
+COST_IMAGE = ""
+COST_IMAGE_PREMIUM = ""
+
+# Only for Pinterest: npx wrangler kv namespace create TOKENS, then paste the id.
+# [[kv_namespaces]]
+# binding = "TOKENS"
+# id = ""

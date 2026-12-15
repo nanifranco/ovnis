@@ -1,0 +1,5 @@
+import { Link } from 'react-router-dom'
+import type { RoleRow } from '@/lib/analytics'
+import { closetLink } from '@/lib/filters'
+import { t } from '@/i18n'
+export const RoleBars = ({ rows, unit = 'pieces' }: { rows: RoleRow[]; unit?: string }) => <div className="divide-y divide-line border-y border-line">{rows.map((r) => <Link key={r.key} to={closetLink({ roles: [r.key] })} className="grid min-h-12 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] md:grid-cols-[220px_1fr_auto] items-center gap-4 hover:bg-warm"><span className="truncate">{t(r.label)}</span><span className="relative h-2 bg-sand"><i className="absolute inset-y-0 left-0 bg-char" style={{ width: `${r.pct}%` }} />{r.target != null && <i className="absolute -inset-y-1 w-0.5 bg-wine" style={{ left: `${r.target}%` }} title={t('Target {n}%', { n: r.target })} />}</span><span className="min-w-16 text-right md:min-w-24 tabular-nums">{r.pct}%<span className="ml-2 text-[13px] text-muted">{unit === 'pieces' ? r.count : ''}</span></span></Link>)}</div>
