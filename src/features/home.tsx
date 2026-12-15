@@ -35,7 +35,7 @@ export function Home() {
   }
   return <div className="mx-auto w-full max-w-[1360px] px-5 pb-28 pt-3 md:px-9 md:pb-16 md:pt-5">
     <header className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-3"><div><h1>{name ? `${hi}, ${name}` : hi}</h1><p className="mt-1.5 text-muted first-letter:uppercase">{day(isoDate(), { weekday: 'long', day: 'numeric', month: 'long' })}</p></div></header>
-    {f && date ? <Sky f={f} units={units} date={date} onDate={setPick} guess={guess} /> : err ? <div className="mb-7 flex flex-wrap items-center gap-3 border-y border-line py-3"><p className="mr-auto">{t('The weather could not be loaded.')}</p><Button s="sm" onClick={() => void loadWeather(true)}>{t('Try again')}</Button></div> : <div className="skeleton mb-7 h-[210px]" />}
+    {f && date ? <Sky f={f} units={units} date={date} onDate={setPick} guess={guess} /> : err ? <div className="mb-7 flex flex-wrap items-center gap-3 border-y border-line py-3"><p className="mr-auto">{t('The weather could not be loaded.')}</p><Button s="sm" onClick={() => void loadWeather(true)}>{t('Try again')}</Button></div> : <div className="skeleton mb-7 h-[370px]" />}
     {(!act.length || w.t.garments.some((g) => g.sample)) && <div className="mb-10"><SampleBar /></div>}
     {!act.length ? <FirstRun /> : !main && <div className="mb-12"><Empty title={t('A few more pieces and outfits will appear here')} actions={<LinkButton to="/add" v="solid">{t('Add garments')}</LinkButton>}>{r.missing.map(tr).join(' ') || t('An outfit needs a top and a bottom, or a dress. Shoes complete it.')}</Empty></div>}
     {visible.map((k) => blocks[k])}

@@ -18,7 +18,7 @@ export const showTemp = (c: number, u: 'c' | 'f') => `${Math.round(u === 'f' ? c
 /** Calendar season; without a known place it assumes the northern hemisphere. */
 export const seasonNow = (lat = 1, m = new Date().getMonth()): string => ['winter', 'spring', 'summer', 'autumn'][(Math.floor(((m + 1) % 12) / 3) + (lat < 0 ? 2 : 0)) % 4]
 /** What to take at a given hour, in plain words. */
-export const advice = (h: Pick<Hour, 'feels' | 'rain'>): string[] => [h.feels < 12 ? 'Take a coat' : h.feels < 17 ? 'Take a light layer' : h.feels < 24 ? 'No jacket needed' : 'Wear something cool', ...(h.rain >= 45 ? ['Take an umbrella'] : [])]
+export const advice = (h: Pick<Hour, 'feels' | 'rain'>): string[] => [h.feels < 12 ? 'A coat' : h.feels < 17 ? 'A light layer' : h.feels < 24 ? 'No jacket' : 'Light clothes', ...(h.rain >= 45 ? ['An umbrella'] : [])]
 const position = () => new Promise<GeolocationPosition>((ok, no) => (navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, { timeout: 12000, maximumAge: 9e5 }) : no(new Error('none'))))
 /** Where the device is, rounded to about a kilometre before anything is sent, with the name of the city when it can be found. Undefined without permission. */
 export async function whereAmI(lang: string): Promise<Place | undefined> {
