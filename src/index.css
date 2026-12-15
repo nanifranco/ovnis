@@ -34,12 +34,10 @@
 @keyframes sk { to { background-position: -300% 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 
-/* Weather panel: the whole sky is the slider, its own thumb stays invisible but keeps a focus ring. */
-.sky { appearance: none; background: transparent; touch-action: pan-y; }
-.sky::-webkit-slider-runnable-track { height: 100%; background: transparent; }
-.sky::-webkit-slider-thumb { appearance: none; width: 44px; height: 280px; background: transparent; }
-.sky::-moz-range-thumb { width: 44px; height: 280px; border: 0; background: transparent; }
-.sky:focus-visible { outline: 3px solid var(--color-wine); outline-offset: -3px; }
-.rain i { position: absolute; top: -30px; width: 1.5px; height: 22px; background: currentColor; opacity: .35; animation: rain 1s linear infinite; }
-@keyframes rain { to { transform: translateY(330px); } }
-@media (prefers-reduced-motion: reduce) { .rain i { animation: none; top: 40%; } }
+/* Hours of the day in the weather band: a hairline and a small upright mark, with a full-height touch area. */
+.hours { appearance: none; background: transparent; cursor: ew-resize; touch-action: pan-y; }
+.hours::-webkit-slider-runnable-track { height: 36px; background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat; }
+.hours::-webkit-slider-thumb { appearance: none; width: 6px; height: 18px; margin-top: 9px; border-radius: 3px; background: currentColor; }
+.hours::-moz-range-track { height: 1px; background: currentColor; }
+.hours::-moz-range-thumb { width: 6px; height: 18px; border: 0; border-radius: 3px; background: currentColor; }
+.hours:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

@@ -1840,7 +1840,6 @@ export const es: Record<string, string> = {
   "Mexico City": "Ciudad de México",
   "now": "ahora",
   "Hour of the day": "Hora del día",
-  "Drag across the sky to see each hour.": "Arrastra sobre el cielo para ver cada hora.",
   "Set it by hand": "Ponerlo a mano",
   "Take a coat": "Llévate abrigo",
   "Take a light layer": "Llévate una capa ligera",
