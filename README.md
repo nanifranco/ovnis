@@ -17,7 +17,10 @@ Todo vive en tu navegador (IndexedDB). No hay cuentas ni servidor, y **este repo
 | Estudio | Motor de outfits local, peticiones en español o inglés, fijar y cambiar prendas, lienzo, descubrir con gestos, cápsulas, fórmulas, retos |
 | Inspiración | Tableros, capturas, ZIP, paleta automática, recrear un look con tu ropa |
 | Compras | Evaluar, comparar, lista de deseos, huecos del clóset |
-| Planner | Calendario, clima, viajes con lista de empaque, importar .ics |
+| Planner | Galería de outfits: los que gustaron, los que me quiero poner y los ya usados. Sin calendario |
+| Clima | Siempre Ciudad de México (Open-Meteo), hora por hora, arrastrando sobre el cielo |
+| Rehacer prendas | Analiza la foto y hace la misma prenda como foto de tienda, con Cloudflare Workers AI gratis (docs/AI_SETUP.md) |
+| Ropa de ejemplo | 17 fotos de dominio público (public/sample), se borran con un botón |
 | Análisis | Composición, color, estilo, uso y dinero, con filtros y gráficas que abren las prendas |
 | App | Español e inglés, sin conexión, instalable |
 

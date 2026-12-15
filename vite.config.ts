@@ -17,7 +17,7 @@ export default defineConfig({
     tailwind(),
     { name: 'app-name', transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', name) },
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name, short_name: name, description: 'Mi clóset y mis outfits.',

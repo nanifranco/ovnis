@@ -14,8 +14,11 @@ import { harmony, FAMILY_HEX, familyOf } from '@/lib/color'
 import { addGarmentImage, ImageError } from '@/lib/image'
 import { isoDate } from '@/lib/id'
 import { classifyGarment } from '@/ai/classify'
+import { AIError, costOf } from '@/ai/client'
+import { queueRemake, useRemake } from '@/ai/remake'
+import type { Health } from '@/ai/schemas'
 import { day, money, t, tr } from '@/i18n'
-import { Button, Chip, cx, Dl, Field, FilePick, IconButton, Input, LinkButton, More, Note, NumField, NotHere, Page, Rating, Section, SelectField, Sheet, Swatches, TextField, Toggle } from '@/ui/kit'
+import { Button, Chip, cx, Dl, Field, FilePick, IconButton, Input, LinkButton, More, Note, NumField, NotHere, Page, Rating, Section, Seg, SelectField, Sheet, Swatches, TextField, Toggle } from '@/ui/kit'
 import { FlatLay, GarmentImg, Img, OutfitLay, Rail } from '@/ui/media'
 import { GarmentForm } from './garmentform'
 
@@ -35,6 +38,7 @@ export function GarmentPage() {
       <div><button type="button" className="block w-full" aria-label={t('Zoom in')} disabled={!cur} onClick={() => setZoom(true)}>{cur ? <Img key={cur.id} id={cur.viewId} alt={g.name} className={cx('aspect-[4/5] w-full', cur.kind === 'cutout' || cur.kind === 'enhanced' ? 'bg-warm' : 'bg-sand')} eager /> : <GarmentImg g={g} className="aspect-[4/5] w-full" />}</button>
         <div className="mt-3 flex flex-wrap gap-2">{imgs.map((i) => <button key={i.id} type="button" aria-label={t(KIND[i.kind])} aria-pressed={cur?.id === i.id} onClick={() => setImg(i.id)} className={cx('border', cur?.id === i.id ? 'border-ink' : 'border-transparent')}><Img id={i.thumbId} alt="" fit="cover" className="h-20 w-16 bg-warm" /></button>)}</div>
         {cur && <ImageBar g={g} i={cur} />}
+        <Remake g={g} h={h} />
         <div className="mt-4 flex flex-wrap items-center gap-2"><select aria-label={t('Kind of photo')} className="field !w-auto" value={kind} onChange={(e) => setKind(e.target.value as ImageKind)}>{(['original', 'front', 'back', 'detail', 'additional'] as const).map((k) => <option key={k} value={k}>{t(KIND[k])}</option>)}</select><FilePick multiple onFiles={async (fs) => { for (const f of fs) try { await addGarmentImage(g.id, f, kind, { keepFull: w.t.settings.keepFullOriginals }) } catch (e) { toast(imageMessage(e), { tone: 'error' }) } }}><ImagePlus size={16} />{t('Add photo')}</FilePick></div>
       </div>
       <div className="min-w-0">
@@ -54,6 +58,12 @@ export function GarmentPage() {
     {worn.length > 0 && <Section title={t('Wear history')}><ul className="divide-y divide-line border-y border-line">{[...worn].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((e) => <li key={e.id} className="flex min-h-12 items-center gap-4"><span className="w-28 shrink-0">{day(e.date, { day: 'numeric', month: 'short', year: 'numeric' })}</span><span className="min-w-0 flex-1 truncate text-[14px] text-muted">{e.snapshot.filter((n) => n !== g.name).join(', ')}</span><IconButton label={t('Remove this record')} onClick={async () => { const id = await removeRows(t('Wear of {x}', { x: g.name }), { wearEvents: [e.id] }); toast(t('Record removed'), { action: { label: t('Undo'), run: () => void restoreTrash(id) } }) }}><Trash2 size={15} strokeWidth={1.4} /></IconButton></li>)}</ul></Section>}
     <Maintenance g={g} /><Sheet wide open={zoom} onClose={() => setZoom(false)} title={g.name}>{cur && <ZoomView i={cur} />}</Sheet>
   </Page>
+}
+function Remake({ g, h }: { g: Garment; h?: Health }) {
+  const w = useW(), q = useRemake(), [open, setOpen] = useState(false), [note, setNote] = useState(''), [quality, setQuality] = useState<'best' | 'fast'>('best'); const photo = w.imagesOf(g.id).some((i) => i.source === 'camera'), done = w.imagesOf(g.id).some((i) => i.kind === 'enhanced'), now = q.now === g.id; if (!photo) return null
+  if (!h?.capabilities.image) return <div className="mt-4"><LinkButton to="/settings?s=ai"><Sparkles size={15} />{t('Redo with AI')}</LinkButton></div>
+  return <div className="mt-4"><div className="flex flex-wrap items-center gap-3"><Button v={done ? 'line' : 'solid'} disabled={now || g.remake === 'pending'} onClick={() => setOpen(true)}><Sparkles size={15} />{t(now ? (q.step === 'look' ? 'Studying the photo…' : 'Redoing it…') : g.remake === 'pending' ? 'Waiting for AI' : done ? 'Redo again' : 'Redo with AI')}</Button>{g.remake === 'pending' && !now && <button type="button" className="min-h-9 text-[14px] underline" onClick={() => void updateGarment(g.id, { remake: undefined })}>{t('Cancel')}</button>}{g.remake === 'failed' && <span className="text-[14px] text-wine">{t('Could not redo it')}</span>}</div>{g.remake === 'pending' && q.stopped && <p className="mt-2 text-[14px] text-muted">{aiMessage(new AIError(q.stopped))}</p>}
+    <Sheet open={open} onClose={() => setOpen(false)} title={t('Redo with AI')} footer={<Button v="solid" onClick={async () => { const c = costOf(h, quality === 'best' ? 'image_premium' : 'image_catalog'); if (!h.free.image && !(await ask({ title: t('Generate this image?'), body: c != null ? t('Estimated cost: {c}.', { c: money(c, h.currency) }) : t('Your backend gives no cost estimate.'), action: t('Generate') }))) return; setOpen(false); void queueRemake([g.id], h, { quality, note: note.trim() }) }}>{t('Redo')}</Button>}><div className="grid gap-5"><p>{t('It makes the same garment again from your photo. Check buttons, prints and color against the original: an AI can get details wrong.')}</p><Seg label={t('Quality')} value={quality} onChange={setQuality} options={[['best', t('More faithful')], ['fast', t('Faster')]]} /><TextField area label={t('Anything it should correct? (optional)')} placeholder={t('The collar is round, not pointed')} value={note} onChange={setNote} /></div></Sheet></div>
 }
 function ZoomView({ i }: { i: GarmentImage }) { const [z, set] = useState(1); return <div><input type="range" aria-label={t('Zoom')} min={1} max={4} step={0.25} value={z} onChange={(e) => set(Number(e.target.value))} /><div className="max-h-[70dvh] overflow-auto bg-warm"><div style={{ width: `${z * 100}%` }}><Img id={i.blobId} alt="" eager className="aspect-[4/5] w-full" /></div></div></div> }
 function ImageBar({ g, i }: { g: Garment; i: GarmentImage }) {

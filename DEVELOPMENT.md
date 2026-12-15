@@ -15,7 +15,8 @@ Las 10 fases tienen una primera versión. Lo que depende de llaves externas est�
 - Inspiración manual, perfil, cobertura, recrear looks.
 - Compras, comparación, huecos, lista de deseos.
 - Análisis con filtros y gráficas que abren prendas.
-- Calendario, plan semanal, viajes, .ics, asistente local.
+- Planner como galería de outfits (sin calendario), viajes, clima de CDMX interactivo, asistente local.
+- Rehacer prendas con IA: `src/ai/remake.ts` (cola que sobrevive al cierre) y `server/worker.js` (Workers AI gratis). Probado solo con respuestas simuladas.
 
 ## Escrito, sin probar con el servicio real
 
@@ -25,7 +26,6 @@ Las 10 fases tienen una primera versión. Lo que depende de llaves externas est�
 | Catálogo, Premium, en modelo, en mí | `OPENAI_API_KEY` en el Worker | Limpieza rápida y composición local |
 | Importar desde una tienda | Worker publicado | Captura de pantalla |
 | Pinterest | App aprobada + Worker + KV | Imágenes, capturas, ZIP |
-| Google Calendar | ID de cliente OAuth | Archivo .ics |
 | Copia en la nube | Proyecto de Supabase | Respaldo ZIP |
 | Pronóstico y búsqueda de ciudad | Open-Meteo (sin llave) | Clima a mano. El entorno donde se construyó no permitía llamar a Open-Meteo |
 

@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { APP_NAME } from './config/app'
 import { db } from './db/db'
@@ -15,7 +15,7 @@ const L = <K extends string>(f: () => Promise<Record<K, React.ComponentType<any>
 const g = () => import('./features/garment'), o = () => import('./features/organize'), s = () => import('./features/studio'), i = () => import('./features/inspiration'), p = () => import('./features/planner'), sh = () => import('./features/shopping'), x = () => import('./features/plans')
 const Garment = L(g, 'GarmentPage'), Editor = L(g, 'GarmentEditor'), Add = L(() => import('./features/add'), 'Add'), Lab = L(() => import('./features/imagelab'), 'ImageLab')
 const Collections = L(o, 'Collections'), Labels = L(o, 'Labels'), Review = L(o, 'Review'), Care = L(o, 'Care')
-const Studio = L(s, 'Studio'), Outfits = L(s, 'Outfits'), Outfit = L(s, 'OutfitPage'), Swipe = L(() => import('./features/swipe'), 'Swipe'), Builder = L(() => import('./features/builder'), 'Builder')
+const Studio = L(s, 'Studio'), Outfit = L(s, 'OutfitPage'), Swipe = L(() => import('./features/swipe'), 'Swipe'), Builder = L(() => import('./features/builder'), 'Builder')
 const Formulas = L(x, 'Formulas'), Capsules = L(x, 'Capsules'), Challenges = L(x, 'Challenges')
 const Boards = L(i, 'Boards'), Look = L(i, 'Look'), InspProfile = L(i, 'InspirationProfile')
 const Planner = L(p, 'Planner'), Trips = L(() => import('./features/trips'), 'Trips'), TripPage = L(() => import('./features/trips'), 'TripPage')
@@ -33,7 +33,7 @@ function Localized() {
   return <Shell key={w.t.settings.language}><Boundary><Suspense fallback={<div className="p-9"><div className="skeleton h-12 w-64" /><div className="skeleton mt-8 h-80" /></div>}><Routes>
     <Route index element={<Home />} /><Route path="closet" element={<Closet />} /><Route path="closet/collections" element={<Collections />} /><Route path="closet/labels" element={<Labels />} /><Route path="closet/review" element={<Review />} /><Route path="closet/care" element={<Care />} />
     <Route path="closet/:id" element={<Garment />} /><Route path="closet/:id/edit" element={<Editor />} /><Route path="closet/:id/photo/:imageId" element={<Lab />} /><Route path="add" element={<Add />} />
-    <Route path="studio" element={<Studio />} /><Route path="studio/discover" element={<Swipe />} /><Route path="studio/canvas" element={<Builder />} /><Route path="studio/canvas/:id" element={<Builder />} /><Route path="studio/outfits" element={<Outfits />} /><Route path="studio/outfits/:id" element={<Outfit />} /><Route path="studio/formulas" element={<Formulas />} /><Route path="studio/capsules" element={<Capsules />} /><Route path="studio/challenges" element={<Challenges />} />
+    <Route path="studio" element={<Studio />} /><Route path="studio/discover" element={<Swipe />} /><Route path="studio/canvas" element={<Builder />} /><Route path="studio/canvas/:id" element={<Builder />} /><Route path="studio/outfits" element={<Navigate to="/planner" replace />} /><Route path="studio/outfits/:id" element={<Outfit />} /><Route path="studio/formulas" element={<Formulas />} /><Route path="studio/capsules" element={<Capsules />} /><Route path="studio/challenges" element={<Challenges />} />
     <Route path="inspiration" element={<Boards />} /><Route path="inspiration/profile" element={<InspProfile />} /><Route path="inspiration/:id" element={<Look />} />
     <Route path="planner" element={<Planner />} /><Route path="planner/trips" element={<Trips />} /><Route path="planner/trips/:id" element={<TripPage />} />
     <Route path="shopping" element={<Wish />} /><Route path="shopping/gaps" element={<Gaps />} /><Route path="shopping/compare" element={<Compare />} /><Route path="shopping/:id" element={<WishItem />} />

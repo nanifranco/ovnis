@@ -1,6 +1,1 @@
-# Copy to .dev.vars for local runs. In production use: npx wrangler secret put NAME
 ACCESS_TOKEN=
-ANTHROPIC_API_KEY=
-OPENAI_API_KEY=
-PINTEREST_APP_ID=
-PINTEREST_APP_SECRET=

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Heart, LayoutGrid, SlidersHorizontal, X } from 'lucide-react'
+import { Heart, LayoutGrid, Sparkles, SlidersHorizontal, X } from 'lucide-react'
 import { db } from '@/db/db'
 import { bulkLabel, bulkUpdate, deleteGarments, restoreTrash } from '@/db/repo'
 import { OCCASIONS, SEASONS, STATUSES, type Filter, type Garment, type Status } from '@/db/types'
@@ -8,6 +8,8 @@ import { countActive, decodeFilter, matches } from '@/lib/filters'
 import { FAMILY_HEX } from '@/lib/color'
 import { stamp, uid, uniq } from '@/lib/id'
 import { useW } from '@/state/data'
+import { queueRemake } from '@/ai/remake'
+import { useHealth } from '@/state/actions'
 import { ask, toast } from '@/state/app'
 import { day, money, t } from '@/i18n'
 import { Button, Chip, Chips, cx, Empty, Field, Input, LinkButton, NumField, Page, Seg, SelectField, Sheet, Tabs, TextField, Toggle } from '@/ui/kit'
@@ -54,7 +56,7 @@ export function FilterPanel({ open, onClose, f, put, count }: { open: boolean; o
   </div></Sheet>
 }
 function BulkSheet({ open, onClose, ids, done }: { open: boolean; onClose: () => void; ids: string[]; done: () => void }) {
-  const w = useW(); const ok = async (p: Promise<unknown>, m: string) => { await p; toast(t(m)); done() }; const [brand, setBrand] = useState('')
+  const w = useW(), h = useHealth(); const ok = async (p: Promise<unknown>, m: string) => { await p; toast(t(m)); done() }; const [brand, setBrand] = useState('')
   const some = (l: string) => ids.filter((i) => w.labelsOf(i).has(l)).length
   return <Sheet open={open} onClose={onClose} title={t('Edit {n} pieces', { n: ids.length })}><div className="grid gap-6">
     {w.t.labels.length > 0 && <div><p className="mb-2 text-[13px] text-muted">{t('Labels')}</p><div className="flex flex-wrap gap-2">{w.t.labels.map((l) => <Chip key={l.id} color={l.color} on={some(l.id) === ids.length} onClick={() => void bulkLabel(ids, l.id, some(l.id) !== ids.length)}>{l.name}{some(l.id) > 0 && some(l.id) < ids.length && ` ${some(l.id)}/${ids.length}`}</Chip>)}</div></div>}
@@ -65,6 +67,6 @@ function BulkSheet({ open, onClose, ids, done }: { open: boolean; onClose: () =>
     {w.t.collections.length > 0 && <SelectField label={t('Add to collection')} empty={t('Choose one')} value="" onChange={(v) => v && void ok(db.collectionItems.bulkAdd(ids.filter((i) => !w.collectionGarments(v).has(i)).map((garmentId) => ({ id: uid(), collectionId: v, garmentId }))), 'Added to the collection')} options={w.t.collections.map((r) => [r.id, r.name])} />}
     <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void ok(bulkUpdate(ids, { brand: brand.trim() || undefined }), 'Pieces updated') }}><TextField className="flex-1" label={t('Brand')} value={brand} onChange={setBrand} /><Button type="submit" disabled={!brand.trim()}>{t('Apply')}</Button></form>
     <Chips label={t('Seasons')} options={SEASONS.map((s) => [s, t(s)])} value={SEASONS.filter((s) => ids.every((i) => w.garment.get(i)?.seasons?.includes(s)))} onChange={(v) => void bulkUpdate(ids, { seasons: v })} />
-    <div className={cx('flex gap-2 border-t border-line pt-5')}><Button onClick={() => void ok(bulkUpdate(ids, { favorite: true }), 'Pieces updated')}><Heart size={15} />{t('Favourite')}</Button><Button v="wine" onClick={async () => { if (!(await ask({ title: t('Delete {n} pieces?', { n: ids.length }), body: t('They go to the bin for 30 days with their photos. Saved outfits and wear history stay.'), action: t('Delete'), danger: true }))) return; const tid = await deleteGarments(ids, t('{n} pieces', { n: ids.length })); toast(t('Moved to the bin'), { action: { label: t('Undo'), run: () => void restoreTrash(tid) } }); done() }}>{t('Delete')}</Button></div>
+    <div className={cx('flex flex-wrap gap-2 border-t border-line pt-5')}>{h?.free.image && <Button onClick={() => { const l = ids.filter((i) => w.imagesOf(i).some((x) => x.source === 'camera')); void queueRemake(l, h); toast(t('{n} pieces in line to be redone', { n: l.length })); done() }}><Sparkles size={15} />{t('Redo with AI')}</Button>}<Button onClick={() => void ok(bulkUpdate(ids, { favorite: true }), 'Pieces updated')}><Heart size={15} />{t('Favourite')}</Button><Button v="wine" onClick={async () => { if (!(await ask({ title: t('Delete {n} pieces?', { n: ids.length }), body: t('They go to the bin for 30 days with their photos. Saved outfits and wear history stay.'), action: t('Delete'), danger: true }))) return; const tid = await deleteGarments(ids, t('{n} pieces', { n: ids.length })); toast(t('Moved to the bin'), { action: { label: t('Undo'), run: () => void restoreTrash(tid) } }); done() }}>{t('Delete')}</Button></div>
   </div></Sheet>
 }

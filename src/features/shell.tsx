@@ -2,23 +2,25 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { BarChart3, CalendarDays, Home, Images, Menu, MessageCircle, PanelLeft, Plus, Scissors, Search, Settings, Shirt, ShoppingBag, User, X } from 'lucide-react'
+import { BarChart3, Heart, Home, Images, Menu, MessageCircle, PanelLeft, Plus, Scissors, Search, Settings, Shirt, ShoppingBag, User, X } from 'lucide-react'
 import { APP_NAME } from '@/config/app'
 import { patchSettings } from '@/db/repo'
 import { useApp } from '@/state/app'
 import { useW } from '@/state/data'
 import { useHealth } from '@/state/actions'
 import { t } from '@/i18n'
+import { startRemakes } from '@/ai/remake'
 import { matches } from '@/lib/filters'
 import { Button, cx, IconButton, LinkButton, Sheet } from '@/ui/kit'
 import { GarmentImg, Img, OutfitLay } from '@/ui/media'
 const Assistant = lazy(() => import('./assistant').then((m) => ({ default: m.Assistant })))
 
 const NAV = [['/', 'Today', Home], ['/closet', 'My closet', Shirt], ['/studio', 'Outfits', Scissors]] as const
-const REST = [['/inspiration', 'Inspiration', Images], ['/planner', 'Planner', CalendarDays], ['/shopping', 'Shopping', ShoppingBag], ['/insights', 'Insights', BarChart3], ['/profile', 'My style', User], ['/settings', 'Settings', Settings]] as const
+const REST = [['/inspiration', 'Inspiration', Images], ['/planner', 'Planner', Heart], ['/shopping', 'Shopping', ShoppingBag], ['/insights', 'Insights', BarChart3], ['/profile', 'My style', User], ['/settings', 'Settings', Settings]] as const
 
 export function Shell({ children }: { children: ReactNode }) {
-  const w = useW(), s = useApp(), slim = !!w.t.settings.sidebarCollapsed, loc = useLocation(); useHealth()
+  const w = useW(), s = useApp(), slim = !!w.t.settings.sidebarCollapsed, loc = useLocation(), health = useHealth()
+  useEffect(() => { if (health) void startRemakes(health) }, [health])
   useEffect(() => { window.scrollTo(0, 0); s.set({ more: false, search: false, assistant: false }) }, [loc.pathname]) // eslint-disable-line
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); useApp.setState({ search: true }) } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
   const item = ([to, l, I]: (typeof NAV)[number] | (typeof REST)[number]) => <NavLink key={to} to={to} end={to === '/'} title={slim ? t(l) : undefined} aria-label={slim ? t(l) : undefined} className={({ isActive }) => cx('flex min-h-11 items-center gap-3.5 rounded-sm px-3 text-[15px] transition-colors', isActive ? 'bg-sand/80 text-ink' : 'text-muted hover:text-ink', slim && 'justify-center')}><I size={19} strokeWidth={1.45} />{!slim && t(l)}</NavLink>
@@ -63,4 +65,5 @@ function SearchSheet() {
 }
 function Toasts() { const { toasts, dismiss } = useApp(); return <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4 md:bottom-6"><AnimatePresence>{toasts.map((x) => <motion.div key={x.id} layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} role={x.tone ? 'alert' : undefined} className={cx('pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-sm pl-4 pr-1 text-[14px] text-warm', x.tone ? 'bg-wine' : 'bg-ink')}><span className="py-2.5">{x.text}</span>{x.action && <button type="button" className="min-h-11 px-2 font-medium underline underline-offset-4" onClick={() => { x.action!.run(); dismiss(x.id) }}>{x.action.label}</button>}<button type="button" aria-label={t('Dismiss')} className="grid size-10 place-items-center" onClick={() => dismiss(x.id)}><X size={16} /></button></motion.div>)}</AnimatePresence></div> }
 function ConfirmSheet() { const c = useApp((s) => s.confirm); return <Sheet open={!!c} onClose={() => c?.done(false)} title={c?.title ?? ''} footer={<><Button onClick={() => c?.done(false)}>{t('Cancel')}</Button><Button v={c?.danger ? 'wine' : 'solid'} onClick={() => c?.done(true)}>{c?.action}</Button></>}><p className="max-w-[54ch]">{c?.body}</p></Sheet> }
-function Updater() { const { needRefresh: [need], updateServiceWorker } = useRegisterSW(); return need ? <div className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-4 bg-ink p-2 text-[14px] text-warm"><span>{t('A new version is ready.')}</span><button type="button" className="min-h-10 px-2 underline underline-offset-4" onClick={() => void updateServiceWorker(true)}>{t('Update now')}</button></div> : null }
+/** New versions install by themselves and reload the page. */
+function Updater() { useRegisterSW({ onRegisteredSW: (_u, r) => { if (r) setInterval(() => void r.update().catch(() => {}), 36e5) } }); return null }

@@ -9,7 +9,6 @@ import { buildCapsule, evaluate, gaps, similar } from '@/lib/shopping'
 import { planTrip } from '@/lib/packing'
 import { addDays, isoDate, stamp } from '@/lib/id'
 import { familyOf, harmony } from '@/lib/color'
-import { parseICS } from '@/lib/calendar'
 import { fill, wardrobe } from './fixtures'
 import type { Wardrobe } from '@/lib/wardrobe'
 let w: Wardrobe; beforeEach(async () => { w = await fill() })
@@ -61,5 +60,4 @@ describe('backup', () => {
   it('a failed restore leaves the current closet as it was', async () => { const p = await readBackup(await makeBackup()); p.tables.garments = [p.tables.garments[0], p.tables.garments[0]]; await expect(restoreBackup(p)).rejects.toThrow(); expect(await db.garments.count()).toBe(15) })
   it('CSV escapes formulas and quotes', async () => { expect(toCSV([{ a: '=1+1', b: 'x "y", z' }])).toBe(`a,b\n'=1+1,"x ""y"", z"`); expect((await exportCSV()).split('\n')).toHaveLength(16) })
 })
-it('reads calendar files', () => expect(parseICS('BEGIN:VEVENT\r\nUID:1\r\nDTSTART;VALUE=DATE:20261220\r\nSUMMARY:Cena\\, familia\r\nEND:VEVENT')).toMatchObject([{ date: '2026-12-20', title: 'Cena, familia', externalId: 'ics:1' }]))
 it('names colours and judges pairs', () => { expect(familyOf('#1B2540')).toBe('navy'); expect(familyOf('#542E37')).toBe('burgundy'); expect(harmony('#121212', '#F7F7F5').score).toBeGreaterThan(harmony('#E8C53A', '#D9708F').score) })

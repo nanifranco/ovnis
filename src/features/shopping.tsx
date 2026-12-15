@@ -16,7 +16,8 @@ import { day, money, t, tr } from '@/i18n'
 import { Button, Chip, Chips, cx, Dl, Empty, Field, FilePick, IconButton, Input, LinkButton, NumField, NotHere, Page, Section, SelectField, Sheet, Tabs, TextField } from '@/ui/kit'
 import { autoLayout, FlatLay, GarmentImg, Img, layItems, Plain, Rail } from '@/ui/media'
 import { GarmentForm } from './garmentform'
-import { colorFields, wordsToFields } from './add'
+import { wordsToFields } from './add'
+import { colorFields } from '@/lib/garmentcolor'
 import { imageMessage } from './garment'
 const ShopTabs = () => <Tabs items={[['/shopping', t('Considering')], ['/shopping/gaps', t('What to buy')], ['/shopping/compare', t('Compare')]]} />
 const ST = { considering: 'Considering', waiting: 'Waiting for a better price', purchased: 'Bought', dismissed: 'Decided against' } as const

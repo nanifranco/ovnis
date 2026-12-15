@@ -16,7 +16,7 @@ import { autoLayout, GarmentImg, itemStyle, layItems, Plain, renderLay, Img } fr
 type Txt = NonNullable<Outfit['texts']>[number]
 interface State { items: { id: string; c: CanvasItem }[]; texts: Txt[]; bg: string }
 const BGS = ['#FCFBF9', '#FFFFFF', '#E8E2DA', '#CFC6BA', '#747969', '#542E37', '#222222', 'transparent']
-export function Builder() { const { id } = useParams(), w = useW(); return id && !w.t.outfits.some((o) => o.id === id) ? <NotHere title={t('That outfit is not here')}><LinkButton to="/studio/outfits">{t('Saved outfits')}</LinkButton></NotHere> : <Canvas key={id ?? 'new'} id={id} /> }
+export function Builder() { const { id } = useParams(), w = useW(); return id && !w.t.outfits.some((o) => o.id === id) ? <NotHere title={t('That outfit is not here')}><LinkButton to="/planner">{t('Planner')}</LinkButton></NotHere> : <Canvas key={id ?? 'new'} id={id} /> }
 function Canvas({ id }: { id?: string }) {
   const [sp] = useSearchParams(), w = useW(), nav = useNavigate(), o = id ? w.t.outfits.find((x) => x.id === id) : undefined
   const init = (): State => { const ids = o ? w.itemsOf(o.id).map((i) => i.garmentId) : (sp.get('ids') ?? '').split(',').filter((i) => w.garment.has(i)); const L = autoLayout(ids.map((i) => (w.garment.get(i) ? w.slot(w.garment.get(i)!) : 'other'))); const sv = new Map(o ? w.itemsOf(o.id).map((i) => [i.garmentId, i.canvas]) : []); return { items: ids.map((i, n) => ({ id: i, c: sv.get(i) ?? L[n] })), texts: o?.texts ?? [], bg: o?.background ?? '#FCFBF9' } }

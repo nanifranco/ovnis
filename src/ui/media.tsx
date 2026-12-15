@@ -7,6 +7,7 @@ import { useW } from '@/state/data'
 import { t } from '@/i18n'
 import type { Wardrobe } from '@/lib/wardrobe'
 import { lightness } from '@/lib/color'
+import { useRemake } from '@/ai/remake'
 import { cx } from './kit'
 
 const urls = new Map<string, string>(), loading = new Map<string, Promise<string | undefined>>()
@@ -25,7 +26,8 @@ export function Img({ id, alt, className, fit = 'contain', eager }: { id?: strin
 export const Plain = ({ name, color, className }: { name: string; color?: string; className?: string }) => <div className={cx('flex items-end overflow-hidden p-[8%]', className)} style={{ background: color ?? '#E8E2DA', color: color && lightness(color) < 55 ? '#FCFBF9' : '#222' }}><span className="line-clamp-3 font-serif text-[13px] leading-tight">{name}</span></div>
 export const GarmentImg = ({ g, full, cut, className, eager }: { g: Garment; full?: boolean; cut?: boolean; className?: string; eager?: boolean }) => { const w = useW(); const i = cut ? w.cutout(g) : w.display(g); const raw = i && i.kind !== 'cutout' && i.kind !== 'enhanced'; return i ? <Img id={full ? i.viewId : i.thumbId} alt={g.name} fit={raw && !cut ? 'cover' : 'contain'} className={className} eager={eager} /> : <Plain name={g.name} color={g.primaryColor} className={className} /> }
 export function Tile({ g, to, selected, onSelect, caption }: { g: Garment; to?: string; selected?: boolean; onSelect?: () => void; caption?: ReactNode }) {
-  const body = <><div className={cx('relative aspect-[4/5] bg-warm transition-shadow', selected && 'shadow-[0_0_0_2px_var(--color-ink)]')}><GarmentImg g={g} className="size-full" />{g.favorite && <Heart size={15} className="absolute right-2.5 top-2.5 text-wine" fill="currentColor" aria-label={t('Favourite')} />}{g.status !== 'available' && <span className="absolute bottom-0 left-0 bg-ivory px-2 py-1 text-[12px]">{t(g.status)}</span>}</div><div className="mt-2 min-w-0"><div className="truncate text-[14px]">{g.name}</div><div className="truncate text-[13px] text-muted">{caption ?? g.brand ?? ' '}</div></div></>
+  const now = useRemake((s) => s.now)
+  const body = <><div className={cx('relative aspect-[4/5] bg-warm transition-shadow', selected && 'shadow-[0_0_0_2px_var(--color-ink)]')}><GarmentImg g={g} className="size-full" />{g.favorite && <Heart size={15} className="absolute right-2.5 top-2.5 text-wine" fill="currentColor" aria-label={t('Favourite')} />}{(g.remake || g.id === now) && <span className={cx('absolute left-0 top-0 bg-ink px-2 py-1 text-[12px] text-warm')}>{t(g.id === now ? 'Redoing it…' : g.remake === 'failed' ? 'Could not redo it' : 'Waiting for AI')}</span>}{g.status !== 'available' && <span className="absolute bottom-0 left-0 bg-ivory px-2 py-1 text-[12px]">{t(g.status)}</span>}</div><div className="mt-2 min-w-0"><div className="truncate text-[14px]">{g.name}</div><div className="truncate text-[13px] text-muted">{caption ?? g.brand ?? ' '}</div></div></>
   return onSelect ? <button type="button" aria-pressed={selected} onClick={onSelect} className="block min-w-0 text-left">{body}</button> : <Link to={to ?? `/closet/${g.id}`} className="block min-w-0">{body}</Link>
 }
 export const Rail = ({ ids, caption }: { ids: string[]; caption?: (g: Garment) => ReactNode }) => { const w = useW(); return <div className="scroll-x -mx-5 gap-3 px-5 md:mx-0 md:gap-5 md:px-0">{ids.map((i) => w.garment.get(i)).filter((g): g is Garment => !!g).map((g) => <div key={g.id} className="w-[42vw] max-w-[180px] shrink-0 snap-start"><Tile g={g} caption={caption?.(g)} /></div>)}</div> }

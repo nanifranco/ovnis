@@ -41,6 +41,9 @@ export interface Garment extends Base, Wearable {
   /** Wears that happened before the garment was added to the app. */
   priorWears?: number
   preferredImageId?: ID
+  /** Waiting for the AI to make a clean new picture of it. */
+  /** Example garment, removable with one button. */ sample?: string
+  remake?: 'pending' | 'failed'; remakeNote?: string; remakeQuality?: 'best' | 'fast'
   phash?: string
   /** Fields suggested by AI that nobody has confirmed yet. */
   unconfirmed?: string[]
@@ -82,7 +85,7 @@ export interface Location extends Base { name: string; sort: number }
 
 export interface CanvasItem { x: number; y: number; w: number; rot: number; z: number }
 export interface Outfit extends Base {
-  name: string; notes?: string; explanation?: string[]; occasion?: string; favorite?: boolean; rating?: number
+  name: string; notes?: string; explanation?: string[]; occasion?: string; favorite?: boolean; /** In line to be worn. */ want?: boolean; rating?: number
   background?: string; texts?: { id: ID; text: string; x: number; y: number; size: number }[]
   source: 'manual' | 'engine' | 'recreated' | 'assistant'; inspirationId?: ID; versionOf?: ID; previewId?: ID
 }

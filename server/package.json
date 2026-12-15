@@ -1,0 +1,12 @@
+{
+  "name": "ovnis-ia",
+  "private": true,
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4" },
+  "cloudflare": {
+    "bindings": {
+      "AI": { "description": "Modelos gratuitos de Cloudflare que rehacen tus prendas." },
+      "ACCESS_TOKEN": { "description": "Inventa una clave de **16 caracteres o mas** y guardala: la escribiras en ovnis. Evita que otra persona gaste tu cuota." }
+    }
+  }
+}

@@ -1,6 +1,10 @@
-name = "ovnis-backend"
+name = "ovnis-ia"
 main = "worker.js"
 compatibility_date = "2026-06-01"
+
+# Free image and vision models, included in every Cloudflare account.
+[ai]
+binding = "AI"
 
 [vars]
 # Exact origins that may call this backend, separated by commas. No path, no trailing slash.
