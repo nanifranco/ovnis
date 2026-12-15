@@ -17,6 +17,6 @@ create policy "own wardrobe" on storage.objects for all to authenticated
 
 Revisa el tamaño máximo de archivo de tu plan: un clóset con muchas fotos originales puede rebasarlo. Desactivar *Conservar originales a tamaño completo* ayuda.
 
-## Para varios usuarios
+## Más adelante
 
 `src/lib/sync.ts` define `SyncAdapter`. Todas las filas ya tienen id estable y fechas, así que una sincronización por fila puede reemplazar a la copia completa sin tocar la interfaz.

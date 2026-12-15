@@ -1,6 +1,8 @@
-# ATELIER
+# ovnis
 
-Clóset digital personal: fotografías tu ropa, la app recorta el fondo en tu dispositivo, arma outfits solo con lo que tienes, lee tu inspiración y te dice qué vale la pena comprar.
+Mi clóset personal. Es una app para una sola persona, no un producto para el público: fotografío mi ropa, quita el fondo en mi dispositivo y arma outfits solo con lo que tengo.
+
+**Uso diario:** *Hoy* muestra qué ponerse, *+* agrega ropa y *Outfits* arma uno con un toque. Lo demás está en *Más*; cápsulas, fórmulas, retos, IA y conexiones aparecen con *Ajustes → Mostrar herramientas avanzadas*.
 
 **App:** https://nanifranco.github.io/ovnis/
 
@@ -53,7 +55,7 @@ Si el repositorio cambia de nombre, el flujo usa el nuevo nombre solo. Ojo: los 
 
 Compila con `VITE_BASE=./ npm run build`.
 
-- **Capacitor:** `npm i @capacitor/core @capacitor/cli`, `npx cap init ATELIER mx.atelier.app --web-dir dist`, `npx cap add ios`. El código ya evita depender del service worker. Pasos pendientes: cambiar la descarga de archivos (`download()` en `src/db/backup.ts`) por el plugin Filesystem + Share.
+- **Capacitor:** `npm i @capacitor/core @capacitor/cli`, `npx cap init ovnis mx.ovnis.app --web-dir dist`, `npx cap add ios`. El código ya evita depender del service worker. Pasos pendientes: cambiar la descarga de archivos (`download()` en `src/db/backup.ts`) por el plugin Filesystem + Share.
 - **Tauri:** `npm create tauri-app`, con `frontendDist: "../dist"`. Mismo ajuste para guardar archivos.
 - Los datos se pasan con un respaldo ZIP.
 

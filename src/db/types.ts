@@ -142,5 +142,7 @@ export interface Settings {
   supabaseUrl: string; supabaseKey: string
   place?: { name: string; lat: number; lon: number }; manualWeather?: DayWeather
   homeSections: { id: string; hidden?: boolean }[]; lastBackupAt?: number; sidebarCollapsed?: boolean; closetColumns?: number; rates: Record<string, number>
+  /** Off by default: the app shows the everyday tools only. */
+  advanced?: boolean
   indoor?: 'heated' | 'cooled' | 'neutral'
 }

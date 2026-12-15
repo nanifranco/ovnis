@@ -1,4 +1,4 @@
-import type { AtelierDB } from './db'
+import type { WardrobeDB } from './db'
 import type { Slot } from './types'
 
 type S = [key: string, name: string, slot: Slot, formality: number, tMin: number, tMax: number, exclude?: 1]
@@ -34,7 +34,7 @@ export const catId = (k: string) => `cat-${k}`
 export const subId = (k: string) => `sub-${k}`
 export const roleId = (k: string) => `role-${k}`
 
-export async function seed(db: AtelierDB) {
+export async function seed(db: WardrobeDB) {
   if (await db.kv.get('seeded')) return
   const t = Date.now(); const base = { createdAt: t, updatedAt: t }
   await db.transaction('rw', [db.categories, db.subcategories, db.roles, db.kv], async () => {

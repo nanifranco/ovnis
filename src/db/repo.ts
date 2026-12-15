@@ -3,9 +3,9 @@ import type * as T from './types'
 import { isoDate, stamp, uid, uniq } from '@/lib/id'
 
 export const DEFAULT_SETTINGS: T.Settings = {
-  language: typeof navigator !== 'undefined' && navigator.language?.startsWith('es') ? 'es' : 'en', currency: 'MXN', units: 'c', backendUrl: '', localOnly: true, personalPhotoConsent: false, preferLocal: true,
+  language: 'es', currency: 'MXN', units: 'c', backendUrl: '', localOnly: true, personalPhotoConsent: false, preferLocal: true,
   keepFullOriginals: true, exploration: 0.4, chatHistory: true, googleClientId: '', supabaseUrl: '', supabaseKey: '', rates: {},
-  homeSections: ['today', 'alternatives', 'planned', 'recent', 'inspiration', 'forgotten', 'ideas', 'composition', 'shopping'].map((id) => ({ id })),
+  homeSections: ['today', 'planned', 'recent', 'forgotten', 'alternatives', 'inspiration', 'ideas', 'composition', 'shopping'].map((id, i) => ({ id, hidden: i > 3 })),
 }
 export const DEFAULT_STYLE: T.StyleProfile = { aesthetics: [], dislikedAesthetics: [], activities: [], colors: [], avoidedColors: [], sliders: {}, coldTolerance: 0 }
 export const DEFAULT_COLOR: T.ColorProfile = { best: [], acceptable: [], less: [], neutrals: [], weight: 0.5 }

@@ -1774,4 +1774,11 @@ export const es: Record<string, string> = {
   "Clear sky": "Despejado",
   "Loading": "Cargando",
   "{a} with {b}": "{a} con {b}",
+  "My style": "Mi estilo",
+  "Saved": "Guardados",
+  "More details": "Más detalles",
+  "Anything": "Lo que sea",
+  "Or say it in your own words": "O dilo con tus palabras",
+  "Show advanced tools": "Mostrar herramientas avanzadas",
+  "Capsules, formulas, challenges, closet review, AI, connections and the structure of your closet. Nothing is lost when it is off.": "Cápsulas, fórmulas, retos, revisión del clóset, IA, conexiones y la estructura de tu clóset. Apagarlo no borra nada.",
 }

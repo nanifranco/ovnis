@@ -14,33 +14,36 @@ import { Button, cx, IconButton, LinkButton, Sheet } from '@/ui/kit'
 import { GarmentImg, Img, OutfitLay } from '@/ui/media'
 const Assistant = lazy(() => import('./assistant').then((m) => ({ default: m.Assistant })))
 
-const NAV = [['/', 'Home', Home], ['/closet', 'My closet', Shirt], ['/studio', 'Style studio', Scissors], ['/inspiration', 'Inspiration', Images], ['/planner', 'Planner', CalendarDays], ['/shopping', 'Shopping', ShoppingBag], ['/insights', 'Insights', BarChart3]] as const
-const FOOT = [['/profile', 'Style DNA', User], ['/settings', 'Settings', Settings]] as const
+const NAV = [['/', 'Today', Home], ['/closet', 'My closet', Shirt], ['/studio', 'Outfits', Scissors]] as const
+const REST = [['/inspiration', 'Inspiration', Images], ['/planner', 'Planner', CalendarDays], ['/shopping', 'Shopping', ShoppingBag], ['/insights', 'Insights', BarChart3], ['/profile', 'My style', User], ['/settings', 'Settings', Settings]] as const
 
 export function Shell({ children }: { children: ReactNode }) {
   const w = useW(), s = useApp(), slim = !!w.t.settings.sidebarCollapsed, loc = useLocation(); useHealth()
   useEffect(() => { window.scrollTo(0, 0); s.set({ more: false, search: false, assistant: false }) }, [loc.pathname]) // eslint-disable-line
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); useApp.setState({ search: true }) } }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [])
-  const item = ([to, l, I]: (typeof NAV)[number] | (typeof FOOT)[number]) => <NavLink key={to} to={to} end={to === '/'} title={slim ? t(l) : undefined} aria-label={slim ? t(l) : undefined} className={({ isActive }) => cx('flex min-h-11 items-center gap-3.5 rounded-sm px-3 text-[15px] transition-colors', isActive ? 'bg-sand/80 text-ink' : 'text-muted hover:text-ink', slim && 'justify-center')}><I size={19} strokeWidth={1.45} />{!slim && t(l)}</NavLink>
+  const item = ([to, l, I]: (typeof NAV)[number] | (typeof REST)[number]) => <NavLink key={to} to={to} end={to === '/'} title={slim ? t(l) : undefined} aria-label={slim ? t(l) : undefined} className={({ isActive }) => cx('flex min-h-11 items-center gap-3.5 rounded-sm px-3 text-[15px] transition-colors', isActive ? 'bg-sand/80 text-ink' : 'text-muted hover:text-ink', slim && 'justify-center')}><I size={19} strokeWidth={1.45} />{!slim && t(l)}</NavLink>
   return <div className="flex min-h-dvh">
     <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }} className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-warm">{t('Skip to content')}</a>
     <aside className={cx('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line px-3 py-5 transition-[width] duration-300 md:flex', slim ? 'w-[70px]' : 'w-[228px]')}>
-      <div className={cx('mb-7 flex items-center', slim ? 'justify-center' : 'justify-between pl-3')}>{!slim && <Link to="/" className="font-serif text-[1.35rem] tracking-[0.1em]">{APP_NAME}</Link>}<IconButton label={t(slim ? 'Expand menu' : 'Collapse menu')} onClick={() => void patchSettings({ sidebarCollapsed: !slim })}><PanelLeft size={18} strokeWidth={1.4} /></IconButton></div>
-      <nav aria-label={t('Main')} className="flex flex-1 flex-col gap-0.5">{NAV.map(item)}</nav><div className="flex flex-col gap-0.5">{FOOT.map(item)}</div>
+      <div className={cx('mb-7 flex items-center', slim ? 'justify-center' : 'justify-between pl-3')}>{!slim && <Link to="/" className="font-serif text-[1.6rem] leading-none">{APP_NAME}</Link>}<IconButton label={t(slim ? 'Expand menu' : 'Collapse menu')} onClick={() => void patchSettings({ sidebarCollapsed: !slim })}><PanelLeft size={18} strokeWidth={1.4} /></IconButton></div>
+      <nav aria-label={t('Main')} className="flex flex-1 flex-col gap-0.5">{NAV.map(item)}<div className="mt-5 flex flex-col gap-0.5 border-t border-line pt-5">{REST.map(item)}</div></nav>
     </aside>
     <div className="min-w-0 flex-1">
       <div className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-ivory px-3 md:h-16 md:px-7">
-        <Link to="/" className="px-2 font-serif text-[1.2rem] tracking-[0.1em] md:hidden">{APP_NAME}</Link>
+        <Link to="/" className="px-2 font-serif text-[1.55rem] leading-none md:hidden">{APP_NAME}</Link>
         <button type="button" onClick={() => s.set({ search: true })} className="ml-2 hidden min-h-11 max-w-md flex-1 items-center gap-3 border-b border-line px-1 text-left text-[14px] text-muted hover:border-taupe md:flex"><Search size={17} strokeWidth={1.5} />{t('Search pieces, outfits and inspiration')}</button>
-        <div className="ml-auto flex items-center"><IconButton label={t('Search')} className="md:!hidden" onClick={() => s.set({ search: true })}><Search size={20} strokeWidth={1.5} /></IconButton><IconButton label={t('Ask your stylist')} onClick={() => s.set({ assistant: true })}><MessageCircle size={20} strokeWidth={1.5} /></IconButton><LinkButton to="/add" v="solid" s="sm" className="ml-1"><Plus size={16} />{t('Add item')}</LinkButton></div>
+        <div className="ml-auto flex items-center"><IconButton label={t('Search')} className="md:!hidden" onClick={() => s.set({ search: true })}><Search size={20} strokeWidth={1.5} /></IconButton><IconButton label={t('Ask your stylist')} onClick={() => s.set({ assistant: true })}><MessageCircle size={20} strokeWidth={1.5} /></IconButton><LinkButton to="/add" v="solid" s="sm" className="ml-1 max-md:!hidden"><Plus size={16} />{t('Add item')}</LinkButton></div>
       </div>
       <main id="main" tabIndex={-1} className="outline-none">{children}</main>
     </div>
     <nav aria-label={t('Main')} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-ivory pb-[env(safe-area-inset-bottom)] md:hidden">
-      {([['/', 'Home', Home], ['/closet', 'Closet', Shirt], ['/studio', 'Create', Scissors], ['/inspiration', 'Inspiration', Images]] as const).map(([to, l, I]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx('flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px]', isActive ? 'text-ink' : 'text-muted')}>{({ isActive }) => <><I size={21} strokeWidth={isActive ? 1.9 : 1.4} />{t(l)}</>}</NavLink>)}
-      <button type="button" onClick={() => s.set({ more: true })} className="flex min-h-[58px] flex-col items-center justify-center gap-1 text-[11px] text-muted"><Menu size={21} strokeWidth={1.4} />{t('More')}</button>
+      <NavLink to="/" end className={({ isActive }) => cx('flex min-h-[62px] flex-col items-center justify-center gap-1 text-[12px]', isActive ? 'text-ink' : 'text-muted')}>{({ isActive }) => <><Home size={22} strokeWidth={isActive ? 1.9 : 1.4} />{t('Today')}</>}</NavLink>
+      <NavLink to="/closet" className={({ isActive }) => cx('flex min-h-[62px] flex-col items-center justify-center gap-1 text-[12px]', isActive ? 'text-ink' : 'text-muted')}>{({ isActive }) => <><Shirt size={22} strokeWidth={isActive ? 1.9 : 1.4} />{t('Closet')}</>}</NavLink>
+      <Link to="/add" aria-label={t('Add garments')} className="flex min-h-[62px] items-center justify-center"><span className="grid size-12 place-items-center rounded-full bg-ink text-warm"><Plus size={24} strokeWidth={1.6} /></span></Link>
+      <NavLink to="/studio" className={({ isActive }) => cx('flex min-h-[62px] flex-col items-center justify-center gap-1 text-[12px]', isActive ? 'text-ink' : 'text-muted')}>{({ isActive }) => <><Scissors size={22} strokeWidth={isActive ? 1.9 : 1.4} />{t('Outfits')}</>}</NavLink>
+      <button type="button" onClick={() => s.set({ more: true })} className="flex min-h-[62px] flex-col items-center justify-center gap-1 text-[12px] text-muted"><Menu size={21} strokeWidth={1.4} />{t('More')}</button>
     </nav>
-    <Sheet open={s.more} onClose={() => s.set({ more: false })} title={t('More')}><nav className="flex flex-col">{[...NAV.slice(4), ...FOOT].map(([to, l, I]) => <Link key={to} to={to} className="flex min-h-14 items-center gap-4 border-b border-line text-[16px]"><I size={20} strokeWidth={1.4} />{t(l)}</Link>)}</nav></Sheet>
+    <Sheet open={s.more} onClose={() => s.set({ more: false })} title={t('More')}><nav className="flex flex-col">{REST.map(([to, l, I]) => <Link key={to} to={to} className="flex min-h-14 items-center gap-4 border-b border-line text-[16px]"><I size={20} strokeWidth={1.4} />{t(l)}</Link>)}</nav></Sheet>
     <SearchSheet /><Sheet open={s.assistant} onClose={() => s.set({ assistant: false })} title={t('Your stylist')} side><Suspense fallback={<div className="skeleton h-40" />}><Assistant /></Suspense></Sheet>
     <Toasts /><ConfirmSheet /><Updater />
   </div>

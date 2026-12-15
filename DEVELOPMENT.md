@@ -31,6 +31,9 @@ Las 10 fases tienen una primera versión. Lo que depende de llaves externas est�
 
 ## Decisiones
 
+- **Uso personal y fácil de usar.** La app se llama ovnis y es para una sola persona: no agregar cuentas, registro ni textos de producto. Lo nuevo entra en modo avanzado (`settings.advanced`) salvo que se use a diario. Lo que necesita servidor no se muestra hasta configurarlo (`useBackend()`).
+- **La base interna se sigue llamando `atelier`** (`src/db/db.ts`). No cambiarla: escondería la ropa ya guardada. Los respaldos con formato `atelier-backup` se siguen abriendo.
+
 - **Local primero.** `src/lib/wardrobe.ts` es una vista indexada de solo lectura; todo lo que razona sobre ropa la recibe. Se reconstruye con cada cambio (`src/state/data.tsx`), suficiente para unas mil prendas.
 - **Blobs aparte** como `ArrayBuffer` (Safari falla con `Blob` en IndexedDB). El original se guarda tal cual; hay vista de 1400 px y miniatura de 420 px.
 - **Motor determinista** (`src/lib/engine.ts`): restricciones duras, puntaje ponderado visible en la interfaz, selección diversa. La misma semilla da el mismo resultado.

@@ -1,5 +1,5 @@
 /**
- * ATELIER backend for Cloudflare Workers. It holds the provider keys so the web app never sees them.
+ * ovnis backend for Cloudflare Workers. It holds the provider keys so the web app never sees them.
  * Secrets and settings are documented in docs/AI_SETUP.md. Nothing is stored except the Pinterest token, in your own KV.
  */
 const json = (b, s = 200, h = {}) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json', ...h } })
@@ -50,7 +50,7 @@ async function editImage(env, b) {
 
 // ---------- reading public pages and images
 export function publicUrl(u) { let x; try { x = new URL(u) } catch { throw new HttpError(400, 'That is not a valid link.') } const h = x.hostname.toLowerCase(); if (x.protocol !== 'https:' || x.port || x.username || !h.includes('.') || /^[\d.]+$/.test(h) || h.startsWith('[') || /(^|\.)(localhost|local|internal|lan|home|arpa)$/.test(h)) throw new HttpError(400, 'Only public https links are accepted.'); return x }
-async function get(u, accept, max) { let x = publicUrl(u); for (let i = 0; i < 5; i++) { const r = await fetch(x, { redirect: 'manual', headers: { accept, 'user-agent': 'Mozilla/5.0 (compatible; AtelierWardrobe/1.0)' } }); if (r.status >= 300 && r.status < 400) { x = publicUrl(new URL(r.headers.get('location') ?? '', x).href); continue } if (!r.ok) throw new HttpError(502, `The site answered ${r.status}.`); const b = await r.arrayBuffer(); if (b.byteLength > max) throw new HttpError(413, 'That file is too large.'); return { type: (r.headers.get('content-type') ?? '').split(';')[0], body: b, url: x.href } } throw new HttpError(502, 'Too many redirects.') }
+async function get(u, accept, max) { let x = publicUrl(u); for (let i = 0; i < 5; i++) { const r = await fetch(x, { redirect: 'manual', headers: { accept, 'user-agent': 'Mozilla/5.0 (compatible; OvnisWardrobe/1.0)' } }); if (r.status >= 300 && r.status < 400) { x = publicUrl(new URL(r.headers.get('location') ?? '', x).href); continue } if (!r.ok) throw new HttpError(502, `The site answered ${r.status}.`); const b = await r.arrayBuffer(); if (b.byteLength > max) throw new HttpError(413, 'That file is too large.'); return { type: (r.headers.get('content-type') ?? '').split(';')[0], body: b, url: x.href } } throw new HttpError(502, 'Too many redirects.') }
 async function fetchImage(b) { const r = await get(b.url, 'image/*', 15e6); if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(r.type)) throw new HttpError(415, 'That link is not an image.'); const a = new Uint8Array(r.body); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return { image: `data:${r.type};base64,${btoa(s)}` } }
 const ent = (s) => s?.replace(/&(amp|quot|#39|apos|lt|gt|nbsp);/g, (_, k) => ({ amp: '&', quot: '"', '#39': "'", apos: "'", lt: '<', gt: '>', nbsp: ' ' })[k]).trim()
 export function readProduct(html, url) {

@@ -1,9 +1,9 @@
 import { strFromU8, strToU8, unzip, zip, type Zippable } from 'fflate'
 import { z } from 'zod'
-import { BACKUP_FORMAT } from '@/config/app'
+import { BACKUP_FORMAT, OLD_BACKUP_FORMAT } from '@/config/app'
 import { db, SCHEMA_VERSION } from './db'
 
-const manifest = z.object({ format: z.literal(BACKUP_FORMAT), schema: z.number().int().positive(), createdAt: z.string(), counts: z.record(z.string(), z.number()) })
+const manifest = z.object({ format: z.enum([BACKUP_FORMAT, OLD_BACKUP_FORMAT]), schema: z.number().int().positive(), createdAt: z.string(), counts: z.record(z.string(), z.number()) })
 export type BackupInfo = z.infer<typeof manifest>
 const SECRET_SETTINGS = ['supabaseKey'] as const
 const pz = (d: Zippable) => new Promise<Uint8Array>((ok, no) => zip(d, { level: 1 }, (e, r) => (e ? no(e) : ok(r))))

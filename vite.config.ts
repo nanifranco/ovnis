@@ -5,7 +5,7 @@ import tailwind from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 
-const name = process.env.VITE_APP_NAME || 'ATELIER'
+const name = process.env.VITE_APP_NAME || 'ovnis'
 // GitHub Pages serves the app from /<repo>/. Override with VITE_BASE for a custom domain, Capacitor or Tauri ("./").
 const base = process.env.VITE_BASE || '/ovnis/'
 
@@ -20,7 +20,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name, short_name: name, description: 'Your wardrobe, outfits and style, kept on your device.',
+        name, short_name: name, description: 'Mi clóset y mis outfits.',
         theme_color: '#F8F7F4', background_color: '#F8F7F4', display: 'standalone', start_url: '.', scope: '.',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

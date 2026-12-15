@@ -1,7 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type * as T from './types'
 
-export class AtelierDB extends Dexie {
+export class WardrobeDB extends Dexie {
   garments!: Table<T.Garment, string>; garmentImages!: Table<T.GarmentImage, string>; blobs!: Table<T.BlobRow, string>
   categories!: Table<T.Category, string>; subcategories!: Table<T.Subcategory, string>
   labels!: Table<T.Label, string>; labelGroups!: Table<T.LabelGroup, string>; labelLinks!: Table<T.LabelLink, string>
@@ -17,6 +17,7 @@ export class AtelierDB extends Dexie {
   formulas!: Table<T.Formula, string>; challenges!: Table<T.Challenge, string>; chat!: Table<T.ChatMessage, string>; trash!: Table<T.TrashRow, string>
   kv!: Table<T.KV, string>
 
+  // The internal name stays as it was first published: changing it would hide the clothes already saved.
   constructor(name = 'atelier') {
     super(name)
     // Never edit a published version. Add this.version(n + 1) with an upgrade() instead.
@@ -39,4 +40,4 @@ export class AtelierDB extends Dexie {
   }
 }
 export const SCHEMA_VERSION = 1
-export const db = new AtelierDB()
+export const db = new WardrobeDB()

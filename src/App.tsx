@@ -22,7 +22,7 @@ const Planner = L(p, 'Planner'), Trips = L(() => import('./features/trips'), 'Tr
 const Wish = L(sh, 'WishlistPage'), WishItem = L(sh, 'WishItemPage'), Gaps = L(sh, 'Gaps'), Compare = L(sh, 'Compare')
 const Insights = L(() => import('./features/insights'), 'Insights'), Profile = L(() => import('./features/profile'), 'Profile'), Settings = L(() => import('./features/settings'), 'SettingsPage')
 
-const Splash = () => <div className="grid min-h-dvh place-items-center" role="status" aria-label={APP_NAME}><span className="font-serif text-3xl tracking-[0.12em]">{APP_NAME}</span></div>
+const Splash = () => <div className="grid min-h-dvh place-items-center" role="status" aria-label={APP_NAME}><span className="font-serif text-4xl">{APP_NAME}</span></div>
 export class Boundary extends Component<{ children: ReactNode }, { e?: Error }> {
   state: { e?: Error } = {}; static getDerivedStateFromError(e: Error) { return { e } }
   render() { return this.state.e ? <Page title={t('This screen could not open')} intro={t('Your wardrobe is safe on this device. Reload to try again; if it keeps happening, export a backup from Settings.')}><p className="mb-6 text-[13px] text-muted">{this.state.e.message}</p><Button v="solid" onClick={() => location.reload()}>{t('Reload')}</Button></Page> : this.props.children }
