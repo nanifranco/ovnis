@@ -1,4 +1,4 @@
-import type { Garment, LookPiece, Slot, Wearable, WishlistItem } from '@/db/types'
+import type { Garment, LookPiece, Slot, Wearable } from '@/db/types'
 import { subId } from '@/db/seed'
 import { deltaE, familyOf, FAMILY_HEX, isNeutral } from './color'
 import { context, countCombos, lookScore, paletteFit, sliderFit, type Reason } from './engine'
@@ -60,6 +60,11 @@ const IDEAS: Idea[] = [
   I('leather', 'Leather jacket', 'statement', 'Cropped, fitted shoulder', 'Leather', ['black', 'brown', 'burgundy'], 2.6, 'statement'), I('blouse', 'Blouse with a strong detail', 'statement', 'Volume at sleeve or neck', 'Silk or cotton', ['cream', 'burgundy', 'green'], 3.6, 'statement'), I('skirt', 'Textured or printed skirt', 'statement', 'Midi', 'Jacquard', ['burgundy', 'olive', 'navy'], 3.4, 'statement'), I('heels', 'Sculptural heels', 'statement', 'Mid heel', 'Leather', ['burgundy', 'black'], 4.2, 'statement'),
   I('handbag', 'Structured handbag', 'complementary', 'Medium, top handle', 'Leather', ['black', 'brown', 'burgundy'], 3.4, 'accessory'), I('beltacc', 'Leather belt', 'complementary', 'Slim, plain buckle', 'Leather', ['black', 'brown'], 3, 'accessory'), I('scarf', 'Wool scarf', 'complementary', 'Long', 'Wool or cashmere', ['grey', 'cream', 'burgundy'], 3, 'accessory'), I('earrings', 'Everyday earrings', 'complementary', 'Small hoops', 'Metal', [], 3.2, 'accessory'),
 ]
+/** More kinds to look for in shops. The analysis of what is missing does not use them. */
+const MORE: Idea[] = [
+  I('jacket', 'Light jacket', 'functional', 'Straight, hip length', 'Cotton twill', ['beige', 'olive', 'black', 'navy'], 2.2, 'basic'), I('cardigan', 'Buttoned cardigan', 'core', 'Regular', 'Merino wool', ['cream', 'grey', 'burgundy'], 2.7, 'basic'), I('sweatshirt', 'Plain sweatshirt', 'core', 'Relaxed', 'Cotton', ['grey', 'cream', 'navy'], 1.4, 'basic'), I('shorts', 'Tailored shorts', 'core', 'High rise', 'Linen blend', ['beige', 'black', 'navy'], 2, 'basic'),
+  I('jumpsuit', 'Plain jumpsuit', 'elevated', 'Defined waist, wide leg', 'Crepe', ['black', 'olive', 'burgundy'], 3.2, 'elevated'), I('backpack', 'Clean-lined backpack', 'functional', 'Medium', 'Nylon or leather', ['black', 'brown'], 1.8, 'accessory'), I('necklace', 'Fine necklace', 'complementary', 'Short', 'Metal', [], 3.2, 'accessory'), I('sunglasses', 'Classic sunglasses', 'complementary', 'Acetate', 'Acetate', ['black', 'brown'], 2.5, 'accessory'),
+]
 export interface Gap { key: string; section: Section; idea: Idea; color: string; colors: string[]; combos: number; core: boolean; before: number; examples: string[][]; pairsWith: string[]; why: Reason[]; owned: string[]; looks: string[]; priority: 'High' | 'Medium' | 'Low'; garment: Garment }
 export function gaps(w: Wardrobe, temps?: { min: number; max: number }): { gaps: Gap[]; avoid: { name: string; n: number; ids: string[] }[]; free: { text: Reason; ids: string[] }[] } {
   const base = w.usable(); const out: Gap[] = []; const roles = roleComposition(w, w.active()); const count = new Map<string, number>(); for (const g of w.active()) if (g.subcategoryId) count.set(g.subcategoryId, (count.get(g.subcategoryId) ?? 0) + 1)
@@ -86,34 +91,39 @@ export function gaps(w: Wardrobe, temps?: { min: number; max: number }): { gaps:
   const g2 = new Map<string, Garment[]>(); for (const g of w.active()) if (g.subcategoryId && g.primaryColor) { const k = g.subcategoryId + '|' + familyOf(g.primaryColor); g2.set(k, [...(g2.get(k) ?? []), g]) }
   return { gaps: out, free, avoid: [...g2].filter(([, v]) => v.length >= 3).map(([k, v]) => ({ name: k, n: v.length, ids: v.map((g) => g.id) })).sort((a, b) => b.n - a.n) }
 }
-export interface Match { key: string; name: string; color: string; garment: Garment; because: Garment; same: 'kind' | 'color' | 'mood'; combos: number; core: boolean; example?: string[] }
+export interface Match { key: string; name: string; color: string; garment: Garment; because?: Garment; same: 'kind' | 'twin' | 'color' | 'mood' | 'general'; combos: number; core: boolean; example?: string[] }
+export interface Want { n?: number; temps?: { min: number; max: number }; slots?: Slot[]; subs?: string[]; colors?: string[] }
 /** Garments the person has shown to like: liked or worn outfits, favourites and what is in line to be worn. */
 export function liked(w: Wardrobe): Map<string, number> {
   const m = new Map<string, number>(), add = (i: string, v: number) => w.garment.has(i) && m.set(i, (m.get(i) ?? 0) + v)
   for (const [i, v] of learn(w).garments) if (v > 0) add(i, v); for (const g of w.active()) if (g.favorite) add(g.id, 0.8); for (const o of w.t.outfits) if (o.favorite || o.want) for (const i of w.itemsOf(o.id)) add(i.garmentId, 0.4); return m
 }
-/** Things to look for that resemble what has been liked, are not owned yet, and work with the closet. */
-export function forYou(w: Wardrobe, n = 8, temps?: { min: number; max: number }): Match[] {
-  const L = [...liked(w)].map(([i, v]) => [w.garment.get(i)!, Math.min(v, 3)] as const).filter(([g]) => !w.sub(g)?.exclude); if (!L.length) return []
-  const tot = L.reduce((a, [, v]) => a + v, 0), base = w.usable(), no = learn(w).disliked, fam = new Map<string, number>(); for (const [g, v] of L) { const f = familyOf(g.primaryColor); if (f) fam.set(f, (fam.get(f) ?? 0) + v / tot) } const mood = L.reduce((a, [g, v]) => a + w.formality(g) * v, 0) / tot, topFam = Math.max(...fam.values(), 0.001)
-  const out: (Match & { v: number; slot: Slot })[] = []
-  for (const idea of IDEAS) {
-    const sid = subId(idea.sub), sub = w.subcategory.get(sid); if (!sub || (temps && (sub.tempMin > temps.max - 1 || sub.tempMax < temps.min))) continue; const tones = [...new Set([...idea.colors, ...(idea.rank === 'accessory' ? [] : [...fam].sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]))])].filter((c) => FAMILY_HEX[c] && !w.t.style.avoidedColors.includes(c))
-    for (const c of tones) {
-      const g = asGarment({ name: idea.name, categoryId: sub.categoryId, subcategoryId: sid, primaryColor: FAMILY_HEX[c], roleId: `role-${idea.role}`, formality: idea.f, pattern: 'solid', material: idea.material, fit: idea.cut }, `pick-${idea.name}-${c}`); if (similar(w, g, undefined, 0.75).length) continue
-      let b: Garment | undefined, bv = 0, same: Match['same'] = 'mood'; for (const [x, k] of L) { const kind = x.subcategoryId === sid ? 1 : w.slot(x) === sub.slot ? 0.35 : 0, col = x.primaryColor ? Math.max(0, 1 - deltaE(x.primaryColor, g.primaryColor!) / 50) : 0, v = (kind * 0.5 + col * 0.3 + Math.max(0, 1 - Math.abs(w.formality(x) - idea.f) / 2) * 0.2) * (0.7 + 0.3 * Math.min(1, k)); if (v > bv) { bv = v; b = x; same = kind === 1 ? 'kind' : col > 0.6 ? 'color' : 'mood' } }
-      if (!b) continue; out.push({ key: `${idea.name}:${c}`, name: idea.name, color: c, garment: g, because: b, same, combos: 0, core: isCore(w, g), slot: sub.slot, v: bv * 1.6 + ((fam.get(c) ?? 0) / topFam) * 0.8 + Math.max(0, 1 - Math.abs(idea.f - mood) / 2) * 0.6 })
-    }
+/** Things to look for in shops: first what resembles the clothes that were liked, then general options, so there is always something. Never repeats what is owned. */
+export function forYou(w: Wardrobe, q: Want = {}): Match[] {
+  const n = q.n ?? 9, narrow = !!(q.slots?.length || q.subs?.length || q.colors?.length), L = [...liked(w)].map(([i, v]) => [w.garment.get(i)!, Math.min(v, 3)] as const).filter(([g]) => !w.sub(g)?.exclude)
+  const tot = L.reduce((a, [, v]) => a + v, 0) || 1, base = w.usable(), no = learn(w).disliked, love = new Set(L.map(([g]) => g.id)), fam = new Map<string, number>(); for (const [g, v] of L) { const f = familyOf(g.primaryColor); if (f) fam.set(f, (fam.get(f) ?? 0) + v / tot) } const mood = L.length ? L.reduce((a, [g, v]) => a + w.formality(g) * v, 0) / tot : 3, topFam = Math.max(...fam.values(), 0.001)
+  const out: (Match & { v: number; slot: Slot; off: boolean })[] = []
+  for (const idea of [...IDEAS, ...MORE]) {
+    const sid = subId(idea.sub), sub = w.subcategory.get(sid); if (!sub || (q.slots?.length && !q.slots.includes(sub.slot)) || (q.subs?.length && !q.subs.includes(sid))) continue
+    const off = !!q.temps && (sub.tempMin > q.temps.max - 1 || sub.tempMax < q.temps.min); if (off && !narrow) continue
+    const own = [...new Set([...idea.colors, ...(idea.rank === 'accessory' ? [] : [...fam].sort((a, b) => b[1] - a[1]).slice(0, 2).map((x) => x[0]))])], tones = (q.colors?.length ? q.colors : own.length ? own : ['beige']).filter((c) => FAMILY_HEX[c])
+    tones.forEach((c, at) => {
+      const g = asGarment({ name: idea.name, categoryId: sub.categoryId, subcategoryId: sid, primaryColor: FAMILY_HEX[c], roleId: `role-${idea.role}`, formality: idea.f, pattern: 'solid', material: idea.material, fit: idea.cut }, `pick-${idea.name}-${c}`); if (!narrow && similar(w, g, undefined, 0.75).length) return
+      let b: Garment | undefined, bv = 0, same: Match['same'] = 'general'; for (const [x, k] of L) { const kind = x.subcategoryId === sid ? 1 : w.slot(x) === sub.slot ? 0.35 : 0, col = x.primaryColor ? Math.max(0, 1 - deltaE(x.primaryColor, g.primaryColor!) / 50) : 0, v = (kind * 0.5 + col * 0.3 + Math.max(0, 1 - Math.abs(w.formality(x) - idea.f) / 2) * 0.2) * (0.7 + 0.3 * Math.min(1, k)); if (v > bv) { bv = v; b = x; same = kind === 1 ? (col > 0.6 ? 'twin' : 'kind') : col > 0.6 ? 'color' : 'mood' } }
+      if (bv < 0.3) { b = undefined; same = 'general' }
+      out.push({ key: `${idea.name}:${c}`, name: idea.name, color: c, garment: g, because: b, same, combos: 0, core: isCore(w, g), slot: sub.slot, off, v: bv * 1.6 + ((fam.get(c) ?? 0) / topFam) * 0.8 + Math.max(0, 1 - Math.abs(idea.f - mood) / 2) * 0.6 - at * 0.05 - (off ? 1 : 0) })
+    })
   }
-  out.sort((a, b) => b.v - a.v); const done: typeof out = [], subs = new Map<string, number>(), slots = new Map<Slot, number>(), why = new Map<string, number>(), cols = new Map<string, number>()
-  for (const p of out.slice(0, 60)) { // only the closest ones are tried against the whole closet
-    const k = p.garment.subcategoryId!; if ((subs.get(k) ?? 0) >= 1 || (slots.get(p.slot) ?? 0) >= 2 || (why.get(p.because.id) ?? 0) >= 3 || (cols.get(p.color) ?? 0) >= 2) continue
-    const cc = countCombos(w, [...base, p.garment], p.garment.id, context(w, {}, [p.garment])); if (!cc.count) continue; const love = new Set(L.map(([g]) => g.id)); const ex = cc.examples.filter((e) => !no.has(comboKey(e))).sort((a, b) => b.filter((i) => love.has(i)).length - a.filter((i) => love.has(i)).length)[0]
-    subs.set(k, 1); cols.set(p.color, (cols.get(p.color) ?? 0) + 1); slots.set(p.slot, (slots.get(p.slot) ?? 0) + 1); why.set(p.because.id, (why.get(p.because.id) ?? 0) + 1); done.push({ ...p, combos: cc.count, example: ex }); if (done.length >= n) break
+  out.sort((a, b) => b.v - a.v); const done: typeof out = [], left = [...out], count = (f: (p: Match & { slot: Slot }) => unknown, x: unknown) => done.filter((d) => f(d) === x).length
+  // Each round allows more repetition, until there are enough ideas.
+  for (let round = 1; done.length < n && left.length && round < 8; round++) for (let i = 0; i < left.length && done.length < n; i++) {
+    const p = left[i]; if (count((d) => d.garment.subcategoryId, p.garment.subcategoryId) >= round || (!q.slots?.length && !q.subs?.length && count((d) => d.slot, p.slot) >= round * 2) || (!q.colors?.length && count((d) => d.color, p.color) >= round * 2)) continue
+    const cc = base.length ? countCombos(w, [...base, p.garment], p.garment.id, context(w, {}, [p.garment])) : { count: 0, examples: [] as string[][] }
+    if (!cc.count && round === 1 && base.length > 5) continue // an idea that goes with nothing waits for a later round
+    const example = cc.examples.filter((e) => !no.has(comboKey(e))).sort((a, b) => b.filter((x) => love.has(x)).length - a.filter((x) => love.has(x)).length)[0]; done.push({ ...p, combos: cc.count, example }); left.splice(i--, 1)
   }
   return done
 }
-export const wishRedundant = (w: Wardrobe, i: WishlistItem) => similar(w, { ...i, id: i.id }, undefined, 0.85)
 
 // ---------- capsule
 export interface CapsuleRequest { size: number; categories?: string[]; occasion?: string; season?: string; temp?: [number, number]; colors?: string[]; required: string[]; excluded: string[]; boardIds?: string[] }

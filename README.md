@@ -16,11 +16,11 @@ Todo vive en tu navegador (IndexedDB). No hay cuentas ni servidor, y **este repo
 | Foto | Recorte local con U²-Netp, pincel, enderezado, luz, arrugas, gancho, partes unidas. El original nunca se modifica |
 | Estudio | Motor de outfits local, peticiones en español o inglés, fijar y cambiar prendas, lienzo, descubrir con gestos, cápsulas, fórmulas, retos |
 | Inspiración | Tableros, capturas, ZIP, paleta automática, recrear un look con tu ropa |
-| Compras | Evaluar, comparar, lista de deseos, huecos del clóset |
+| Compras | Siempre da ideas: parecidas a lo que gustó y opciones generales; buscador y categorías para algo específico, con búsqueda en tiendas |
 | Planner | Galería de outfits: los que gustaron, los que me quiero poner y los ya usados. Sin calendario |
 | Clima | De donde esté el dispositivo (Open-Meteo), hora por hora; sin permiso de ubicación usa Ciudad de México |
 | Para qué te vistes | Casual, Smart casual, Formal o Elegante, de día o de noche. Reglas en `src/lib/dress.ts`; con la IA conectada, ella elige entre esas combinaciones |
-| Compras | Ideas parecidas a lo que gustó, con búsqueda en tiendas |
+| Compras | Siempre da ideas: parecidas a lo que gustó y opciones generales; buscador y categorías para algo específico, con búsqueda en tiendas |
 | Rehacer prendas | Analiza la foto y hace la misma prenda como foto de tienda, con Cloudflare Workers AI gratis (docs/AI_SETUP.md) |
 | Ropa de ejemplo | 17 fotos de dominio público (public/sample), se borran con un botón |
 | Análisis | Composición, color, estilo, uso y dinero, con filtros y gráficas que abren las prendas |

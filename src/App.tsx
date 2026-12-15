@@ -19,7 +19,7 @@ const Studio = L(s, 'Studio'), Outfit = L(s, 'OutfitPage'), Swipe = L(() => impo
 const Formulas = L(x, 'Formulas'), Capsules = L(x, 'Capsules'), Challenges = L(x, 'Challenges')
 const Boards = L(i, 'Boards'), Look = L(i, 'Look'), InspProfile = L(i, 'InspirationProfile')
 const Planner = L(p, 'Planner'), Trips = L(() => import('./features/trips'), 'Trips'), TripPage = L(() => import('./features/trips'), 'TripPage')
-const ForYou = L(sh, 'ForYou'), Wish = L(sh, 'WishlistPage'), WishItem = L(sh, 'WishItemPage'), Gaps = L(sh, 'Gaps'), Compare = L(sh, 'Compare')
+const ForYou = L(sh, 'ForYou')
 const Insights = L(() => import('./features/insights'), 'Insights'), Settings = L(() => import('./features/settings'), 'SettingsPage')
 
 const Splash = () => <div className="grid min-h-dvh place-items-center" role="status" aria-label={APP_NAME}><span className="font-serif text-4xl">{APP_NAME}</span></div>
@@ -36,7 +36,7 @@ function Localized() {
     <Route path="studio" element={<Studio />} /><Route path="studio/discover" element={<Swipe />} /><Route path="studio/canvas" element={<Builder />} /><Route path="studio/canvas/:id" element={<Builder />} /><Route path="studio/outfits" element={<Navigate to="/planner" replace />} /><Route path="studio/outfits/:id" element={<Outfit />} /><Route path="studio/formulas" element={<Formulas />} /><Route path="studio/capsules" element={<Capsules />} /><Route path="studio/challenges" element={<Challenges />} />
     <Route path="inspiration" element={<Boards />} /><Route path="inspiration/profile" element={<InspProfile />} /><Route path="inspiration/:id" element={<Look />} />
     <Route path="planner" element={<Planner />} /><Route path="planner/trips" element={<Trips />} /><Route path="planner/trips/:id" element={<TripPage />} />
-    <Route path="shopping" element={<ForYou />} /><Route path="shopping/list" element={<Wish />} /><Route path="shopping/gaps" element={<Gaps />} /><Route path="shopping/compare" element={<Compare />} /><Route path="shopping/:id" element={<WishItem />} />
+    <Route path="shopping" element={<ForYou />} /><Route path="shopping/*" element={<Navigate to="/shopping" replace />} />
     <Route path="insights" element={<Insights />} /><Route path="profile" element={<Navigate to="/" replace />} /><Route path="settings" element={<Settings />} /><Route path="*" element={<Missing />} />
   </Routes></Suspense></Boundary></Shell>
 }

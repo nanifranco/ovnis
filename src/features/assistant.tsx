@@ -4,9 +4,9 @@ import { SendHorizontal } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 import { bulkLabel } from '@/db/repo'
-import type { ChatMessage, WishlistItem } from '@/db/types'
+import type { ChatMessage } from '@/db/types'
 import { answer } from '@/lib/assistant'
-import { FAMILY_HEX, familyOf } from '@/lib/color'
+import { familyOf } from '@/lib/color'
 import { roleComposition } from '@/lib/analytics'
 import { closetLink } from '@/lib/filters'
 import { costOf, run } from '@/ai/client'
@@ -30,7 +30,7 @@ export function Assistant() {
     } catch (e) { toast(`${aiMessage(e)} ${t('Answering on this device instead.')}`, { tone: 'error' }) }
     const a = answer(text, w, days, last); await push({ id: uid(), createdAt: Date.now(), role: 'assistant', source: 'local', text: a.text.map(tr).join('\n'), outfits: a.outfits, garmentIds: a.garmentIds, link: a.link, pending: a.pending, chips: a.chips?.map(tr) }); setBusy(false)
   }
-  const act = async (m: ChatMessage) => { const p = m.pending!, d = p.payload; if (p.kind === 'create_collection') { const c = { ...stamp(), name: d.name, sort: Date.now() }; await db.transaction('rw', [db.collections, db.collectionItems], async () => { await db.collections.add(c); await db.collectionItems.bulkAdd(d.ids.map((garmentId: string) => ({ id: uid(), collectionId: c.id, garmentId }))) }) } else if (p.kind === 'apply_label') await bulkLabel(d.ids, d.labelId, true); else if (p.kind === 'schedule') await setWant(w, d.ids, true); else if (p.kind === 'wishlist') { let l = w.t.wishlists[0]?.id; if (!l) { const r = { ...stamp(), name: t('Wishlist') }; await db.wishlists.add(r); l = r.id } const r: WishlistItem = { ...stamp(), wishlistId: l, name: d.name, subcategoryId: d.subcategoryId, categoryId: d.categoryId, primaryColor: d.color ? FAMILY_HEX[d.color] : undefined, priority: 1, purchaseStatus: 'considering', priceHistory: [], currency: w.t.settings.currency }; await db.wishlistItems.add(r) } await patch(m.id, { pending: { ...p, state: 'done' } }) }
+  const act = async (m: ChatMessage) => { const p = m.pending!, d = p.payload; if (p.kind === 'create_collection') { const c = { ...stamp(), name: d.name, sort: Date.now() }; await db.transaction('rw', [db.collections, db.collectionItems], async () => { await db.collections.add(c); await db.collectionItems.bulkAdd(d.ids.map((garmentId: string) => ({ id: uid(), collectionId: c.id, garmentId }))) }) } else if (p.kind === 'apply_label') await bulkLabel(d.ids, d.labelId, true); else if (p.kind === 'schedule') await setWant(w, d.ids, true); else if (p.kind === 'wishlist') nav(`/shopping?q=${encodeURIComponent(String(d.name ?? ''))}`); await patch(m.id, { pending: { ...p, state: 'done' } }) }
   const ex = [t('What should I wear tomorrow?'), t('What are the most useful pieces I could buy?'), t('Which pieces am I not using enough?'), t('What percentage of my closet is basics?')]
   return <div className="flex min-h-full flex-col"><div className="flex-1">{!msgs.length && <div><p className="mb-4 max-w-[40ch] font-serif text-[1.35rem] leading-snug">{t('Ask about your clothes, or ask for an outfit.')}</p><div className="grid justify-items-start gap-2">{ex.map((x) => <Chip key={x} className="!h-auto py-2 text-left" onClick={() => void send(x)}>{x}</Chip>)}</div></div>}
     <ol className="grid gap-6" aria-live="polite">{msgs.map((m) => <li key={m.id} className={m.role === 'user' ? 'ml-auto max-w-[85%] bg-sand px-4 py-2.5' : 'min-w-0'}>{m.chips?.length ? <p className="mb-1 text-[13px] text-muted">{t('Understood:')} {m.chips.join(', ')}</p> : null}<p className="whitespace-pre-line">{m.text}</p>
